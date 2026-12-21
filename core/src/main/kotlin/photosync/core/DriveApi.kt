@@ -13,6 +13,7 @@ import kotlinx.serialization.json.putJsonArray
 import kotlinx.serialization.json.putJsonObject
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrl
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -105,7 +106,8 @@ class DriveApi(
         }) { response ->
             response.header("Location") ?: throw IOException("Drive: нет адреса сессии загрузки")
         }
-        return location.toHttpUrl()
+        return location.toHttpUrlOrNull()
+            ?: throw IOException("Drive: некорректный адрес сессии загрузки")
     }
 
     private fun createFolder(): String {
@@ -196,8 +198,15 @@ class DriveApi(
         null
     }
 
+    /** ids из files[]; битый ответ — IOException, иначе поиск даст вторую папку. */
     private fun fileIds(text: String): List<String> {
-        val files = parseObject(text)?.get("files") as? JsonArray ?: return emptyList()
+        val root = try {
+            Json.parseToJsonElement(text) as? JsonObject
+        } catch (_: Exception) {
+            null
+        } ?: throw IOException("Drive: неожиданный ответ на поиск")
+        val files = root["files"] as? JsonArray
+            ?: throw IOException("Drive: в ответе на поиск нет files")
         return files.mapNotNull { (it as? JsonObject)?.get("id")?.let { id -> (id as? JsonPrimitive)?.content } }
     }
 }

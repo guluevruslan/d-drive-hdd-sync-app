@@ -219,6 +219,30 @@ class DriveApiTest {
         assertThrows(IOException::class.java) { api().startUpload(SHA, item()) }
     }
 
+    @Test
+    fun `broken search response throws and folder is not created`() {
+        server.enqueue(MockResponse(code = 200, body = "<html>oops{"))
+        assertThrows(IOException::class.java) { api().folderId() }
+        server.takeRequest()
+        assertNull(
+            server.takeRequest(300, TimeUnit.MILLISECONDS),
+            "запроса на создание папки нет",
+        )
+    }
+
+    @Test
+    fun `broken location throws IOException without the address`() {
+        server.enqueue(found("folder-7"))
+        server.enqueue(
+            MockResponse(
+                code = 200,
+                headers = Headers.headersOf("Location", "no-scheme-here"),
+            )
+        )
+        val error = assertThrows(IOException::class.java) { api().startUpload(SHA, item()) }
+        assertFalse(error.message!!.contains("no-scheme-here"), "адреса сессии нет в сообщении")
+    }
+
     // --- ошибки ---
 
     @Test
