@@ -6,7 +6,7 @@
 | Вопрос | Решение |
 |---|---|
 | Язык, сборка | Kotlin 2.5.0, Gradle 9.9.4 (Kotlin DSL), AGP 9.5.3. На Pi проверено: Kotlin 2.5.0 собирается на JDK 25 без toolchain |
-| Android | `minSdk 34` (Android 14), `targetSdk 36` |
+| Android | `minSdk 34` (Android 14), `targetSdk 36`, `compileSdk 37.1` (требует Compose) |
 | applicationId | `io.github.guluevruslan.photosync` (к нему привязан вход в Google, позже не менять) |
 | Репозиторий | публичный, MIT. В нём не бывает токенов, `archive-id`, адреса Pi, ключа подписи |
 | Первая настройка | QR-код с Pi, запасной путь — ручной ввод |
@@ -78,7 +78,8 @@
 | T11 | `SyncEngine` (отправка), сразу после T4 | Pi |
 | T5 | `DriveApi` (поиск, папка, начало загрузки) | Pi |
 | T12 | `DriveClient` (загрузка с продолжением), сразу после T5 | Pi |
-| T6 | каркас `app`, GitHub Actions, подпись APK | CI |
+| T6 | каркас `app`, GitHub Actions | CI |
+| T13 | подпись APK постоянным ключом, до установки на телефон | CI, телефон |
 | T7 | Room и MediaStore | CI, телефон |
 | T8 | настройки, Keystore, экран настройки с QR | CI, телефон |
 | T9 | WorkManager, экран состояния | CI, телефон |
