@@ -7,6 +7,7 @@ import androidx.work.CoroutineWorker
 import androidx.work.ForegroundInfo
 import androidx.work.WorkerParameters
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
 import photosync.app.PhotoSyncApp
 import photosync.app.R
@@ -30,12 +31,19 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
             } catch (e: IllegalStateException) {
                 // Android может запретить foreground из фона — работаем без уведомления.
             }
-            val status = (applicationContext as PhotoSyncApp).container.syncRunner.run()
-            return if (status.stop == StopReason.CONNECTION && runAttemptCount < 3) {
-                Result.retry()
-            } else {
-                Result.success()
+            val container = (applicationContext as PhotoSyncApp).container
+            val status = container.syncRunner.run()
+            if (status.stop == StopReason.CONNECTION && runAttemptCount < 3) {
+                return Result.retry()
             }
+            // Ночная периодическая задача: после прохода снова встаём на 2:00,
+            // а не через 24 часа от фактического запуска. При retry не переносим.
+            if (SyncScheduler.NIGHTLY_TAG in tags) {
+                container.scheduler.scheduleNightly(
+                    container.settingsStore.settings.first().requireCharging,
+                )
+            }
+            return Result.success()
         } finally {
             mutex.unlock()
         }

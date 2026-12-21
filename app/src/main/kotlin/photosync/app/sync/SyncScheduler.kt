@@ -25,8 +25,12 @@ class SyncScheduler(
 
     /** Ночная периодическая задача: Wi-Fi без трафика, по настройке — зарядка. */
     fun scheduleNightly(requireCharging: Boolean) {
+        // setNextScheduleTimeOverride, а не setInitialDelay: период отсчитывается от
+        // прошлого запуска, и без явного времени ночное расписание уплывало бы.
+        val current = now()
+        val next = current.plus(delayUntilNight(current)).toInstant().toEpochMilli()
         val request = PeriodicWorkRequestBuilder<SyncWorker>(24, TimeUnit.HOURS)
-            .setInitialDelay(delayUntilNight(now()).toMillis(), TimeUnit.MILLISECONDS)
+            .setNextScheduleTimeOverride(next)
             .setConstraints(
                 Constraints.Builder()
                     .setRequiredNetworkType(NetworkType.UNMETERED)
@@ -34,6 +38,7 @@ class SyncScheduler(
                     .build(),
             )
             .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 10, TimeUnit.MINUTES)
+            .addTag(NIGHTLY_TAG)
             .build()
         workManager.enqueueUniquePeriodicWork(NIGHTLY_WORK, ExistingPeriodicWorkPolicy.UPDATE, request)
     }
@@ -59,5 +64,8 @@ class SyncScheduler(
     companion object {
         const val NIGHTLY_WORK = "sync-nightly"
         const val SYNC_NOW_WORK = "sync-now"
+
+        /** Метка ночной задачи: воркер по ней перепланирует следующий запуск на 2:00. */
+        const val NIGHTLY_TAG = "nightly"
     }
 }

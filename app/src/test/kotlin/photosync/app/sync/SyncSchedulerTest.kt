@@ -41,7 +41,7 @@ class SyncSchedulerTest {
 
         val info = workManager.getWorkInfosForUniqueWork(SyncScheduler.NIGHTLY_WORK).get().single()
         assertEquals(NetworkType.UNMETERED, info.constraints.requiredNetworkType)
-        assertTrue(info.constraints.requiresCharging)
+        assertTrue(info.constraints.requiresCharging())
     }
 
     @Test
@@ -50,7 +50,7 @@ class SyncSchedulerTest {
 
         val info = workManager.getWorkInfosForUniqueWork(SyncScheduler.NIGHTLY_WORK).get().single()
         assertEquals(NetworkType.UNMETERED, info.constraints.requiredNetworkType)
-        assertFalse(info.constraints.requiresCharging)
+        assertFalse(info.constraints.requiresCharging())
     }
 
     @Test
@@ -61,7 +61,31 @@ class SyncSchedulerTest {
         val infos = workManager.getWorkInfosForUniqueWork(SyncScheduler.NIGHTLY_WORK).get()
         assertEquals(1, infos.size)
         // UPDATE переписал ограничения последним вызовом.
-        assertFalse(infos.single().constraints.requiresCharging)
+        assertFalse(infos.single().constraints.requiresCharging())
+    }
+
+    @Test
+    fun nightlyScheduledForNextNight() {
+        scheduler.scheduleNightly(requireCharging = true)
+
+        val info = workManager.getWorkInfosForUniqueWork(SyncScheduler.NIGHTLY_WORK).get().single()
+        val expected =
+            ZonedDateTime.parse("2026-01-11T02:00:00+01:00[Europe/Berlin]").toInstant().toEpochMilli()
+        assertEquals(expected, info.nextScheduleTimeMillis)
+    }
+
+    @Test
+    fun reschedulingFromOtherNowMovesNight() {
+        val other = SyncScheduler(workManager) {
+            ZonedDateTime.parse("2026-01-11T15:00:00+01:00[Europe/Berlin]")
+        }
+        scheduler.scheduleNightly(requireCharging = true)
+        other.scheduleNightly(requireCharging = true)
+
+        val info = workManager.getWorkInfosForUniqueWork(SyncScheduler.NIGHTLY_WORK).get().single()
+        val expected =
+            ZonedDateTime.parse("2026-01-12T02:00:00+01:00[Europe/Berlin]").toInstant().toEpochMilli()
+        assertEquals(expected, info.nextScheduleTimeMillis)
     }
 
     @Test
