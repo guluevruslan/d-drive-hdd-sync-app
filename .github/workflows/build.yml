@@ -25,10 +25,29 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v6
 
+      - name: Prepare keystore
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            echo "::notice::KEYSTORE_BASE64 не задан — release не подписывается"
+          else
+            umask 077
+            printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
+            echo "KEYSTORE_FILE=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
+          fi
+
       - name: Build
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          VERSION_CODE: ${{ github.run_number }}
         run: |
           set -o pipefail
-          ./gradlew :core:build :app:lintDebug :app:assembleDebug 2>&1 | tee build.log
+          tasks=":core:build :app:lintDebug :app:assembleDebug"
+          if [ -n "$KEYSTORE_FILE" ]; then
+            tasks="$tasks :app:assembleRelease"
+          fi
+          ./gradlew $tasks --no-configuration-cache 2>&1 | tee build.log
 
       - name: Report errors
         if: failure()
@@ -52,3 +71,14 @@ jobs:
           name: app-debug
           path: app/build/outputs/apk/debug/app-debug.apk
           retention-days: 7
+
+      - uses: actions/upload-artifact@v7
+        if: env.KEYSTORE_FILE != ''
+        with:
+          name: app-release
+          path: app/build/outputs/apk/release/app-release.apk
+          retention-days: 30
+
+      - name: Remove keystore
+        if: always()
+        run: rm -f "$RUNNER_TEMP/release.jks"

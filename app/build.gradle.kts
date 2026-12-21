@@ -3,6 +3,11 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
+// Ключа в репозитории нет: release подписывается только если CI передал KEYSTORE_FILE.
+val releaseKeystorePath = providers.environmentVariable("KEYSTORE_FILE").orNull
+    ?.takeIf { it.isNotBlank() }
+val releaseStorePassword = providers.environmentVariable("KEYSTORE_PASSWORD").orNull ?: ""
+
 android {
     namespace = "photosync.app"
     compileSdk {
@@ -15,8 +20,27 @@ android {
         applicationId = "io.github.guluevruslan.photosync"
         minSdk = 34
         targetSdk = 36
-        versionCode = 1
+        versionCode = providers.environmentVariable("VERSION_CODE").orNull?.trim()?.toIntOrNull() ?: 1
         versionName = "0.1"
+    }
+
+    signingConfigs {
+        val path = releaseKeystorePath
+        if (path != null) {
+            create("release") {
+                storeFile = rootProject.file(path)
+                storePassword = releaseStorePassword
+                keyPassword = releaseStorePassword
+                keyAlias = "photosync"
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            isMinifyEnabled = false
+            signingConfig = releaseKeystorePath?.let { signingConfigs.getByName("release") }
+        }
     }
 
     buildFeatures {
