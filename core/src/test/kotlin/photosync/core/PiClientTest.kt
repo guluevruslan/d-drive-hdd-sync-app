@@ -83,6 +83,50 @@ class PiClientTest {
         assertEquals(PingResult.UNREACHABLE, PiClient(config).ping())
     }
 
+    // --- probe ---
+
+    @Test
+    fun `probe found on 200 with uuid body and without authorization`() {
+        server.enqueue(MockResponse(code = 200, body = "  $archiveId\n"))
+        assertEquals(ProbeResult.Found(archiveId), PiClient.probe(server.url("/")))
+        val request = server.takeRequest()
+        assertEquals("GET", request.method)
+        assertEquals("/ping", request.target)
+        assertNull(request.headers["Authorization"], "probe идёт без токена")
+    }
+
+    @Test
+    fun `probe lowercases uuid from body`() {
+        server.enqueue(MockResponse(code = 200, body = archiveId.uppercase()))
+        assertEquals(ProbeResult.Found(archiveId), PiClient.probe(server.url("/")))
+    }
+
+    @Test
+    fun `probe unreachable on 200 with non-uuid body`() {
+        for (body in listOf("hello", "", "11111111-2222-3333-4444-55", "not-a-uuid-at-all-here")) {
+            server.enqueue(MockResponse(code = 200, body = body))
+            assertEquals(ProbeResult.Unreachable, PiClient.probe(server.url("/")), "тело: $body")
+        }
+    }
+
+    @Test
+    fun `probe unavailable on 503`() {
+        server.enqueue(MockResponse(code = 503, body = "archive down"))
+        assertEquals(ProbeResult.Unavailable, PiClient.probe(server.url("/")))
+    }
+
+    @Test
+    fun `probe unreachable on other status`() {
+        server.enqueue(MockResponse(code = 404))
+        assertEquals(ProbeResult.Unreachable, PiClient.probe(server.url("/")))
+    }
+
+    @Test
+    fun `probe unreachable on closed port`() {
+        val port = ServerSocket(0).use { it.localPort }
+        assertEquals(ProbeResult.Unreachable, PiClient.probe("http://127.0.0.1:$port/".toHttpUrl()))
+    }
+
     // --- exists ---
 
     @Test

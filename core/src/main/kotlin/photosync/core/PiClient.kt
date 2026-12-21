@@ -14,6 +14,13 @@ import java.util.concurrent.TimeUnit
 /** Результат ping: дома, чужой архив, архив недоступен, недоступен сам Pi. */
 enum class PingResult { HOME, FOREIGN, UNAVAILABLE, UNREACHABLE }
 
+/** Результат probe без токена: Pi отвечает (с каким archive-id), архив недоступен или Pi не отвечает. */
+sealed interface ProbeResult {
+    data class Found(val archiveId: String) : ProbeResult
+    data object Unavailable : ProbeResult
+    data object Unreachable : ProbeResult
+}
+
 data class UploadResult(val created: Boolean, val path: String)
 
 /** Ответ сервера с кодом, который не считается успехом. Не IOException: это ответ, а не сбой сети. */
@@ -42,6 +49,32 @@ private const val MAX_ERROR_BODY = 1024L
 private const val HEX = "0123456789ABCDEF"
 private val APPLICATION_OCTET_STREAM = "application/octet-stream".toMediaType()
 
+private val UUID_PATTERN =
+    Regex("[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}")
+
+/** Клиент для /ping: без перенаправлений и повторов, с таймаутами ping. */
+private fun pingClientOf(client: OkHttpClient): OkHttpClient = client.newBuilder()
+    .followRedirects(false)
+    .followSslRedirects(false)
+    .retryOnConnectionFailure(false)
+    .connectTimeout(3, TimeUnit.SECONDS)
+    .readTimeout(60, TimeUnit.SECONDS)
+    .writeTimeout(60, TimeUnit.SECONDS)
+    .callTimeout(5, TimeUnit.SECONDS)
+    .build()
+
+/** GET url: код ответа и тело (не больше 1 КБ, без пробелов по краям); null — сбой сети. */
+private fun pingOnce(client: OkHttpClient, url: HttpUrl): Pair<Int, String>? {
+    val request = Request.Builder().url(url).get().build()
+    return try {
+        client.newCall(request).execute().use { response ->
+            response.code to response.peekBody(MAX_PING_BODY).string().trim()
+        }
+    } catch (_: IOException) {
+        null
+    }
+}
+
 class PiClient(
     private val config: PiConfig,
     client: OkHttpClient = OkHttpClient(),
@@ -57,27 +90,15 @@ class PiClient(
         .callTimeout(0, TimeUnit.SECONDS)
         .build()
 
-    private val pingClient: OkHttpClient = http.newBuilder()
-        .callTimeout(5, TimeUnit.SECONDS)
-        .build()
+    private val pingClient: OkHttpClient = pingClientOf(client)
 
     /** GET /ping без токена. Тело читается не больше 1 КБ. */
     fun ping(): PingResult {
-        val request = Request.Builder().url(url("ping")).get().build()
-        return try {
-            pingClient.newCall(request).execute().use { response ->
-                when (response.code) {
-                    200 -> {
-                        val id = response.peekBody(MAX_PING_BODY).string().trim()
-                        if (id.equals(config.archiveId, ignoreCase = true)) PingResult.HOME else PingResult.FOREIGN
-                    }
-
-                    503 -> PingResult.UNAVAILABLE
-                    else -> PingResult.UNREACHABLE
-                }
-            }
-        } catch (_: IOException) {
-            PingResult.UNREACHABLE
+        val (code, body) = pingOnce(pingClient, url("ping")) ?: return PingResult.UNREACHABLE
+        return when (code) {
+            200 -> if (body.equals(config.archiveId, ignoreCase = true)) PingResult.HOME else PingResult.FOREIGN
+            503 -> PingResult.UNAVAILABLE
+            else -> PingResult.UNREACHABLE
         }
     }
 
@@ -156,5 +177,24 @@ class PiClient(
             }
         }
         return result.toString()
+    }
+
+    companion object {
+        /**
+         * GET /ping без токена и без знания archive-id: есть ли Pi по адресу [baseUrl]
+         * и в каком он состоянии. Таймауты и запрет перенаправлений — как у [ping].
+         */
+        fun probe(baseUrl: HttpUrl, client: OkHttpClient = OkHttpClient()): ProbeResult {
+            val pingClient = pingClientOf(client)
+            val pingUrl = baseUrl.newBuilder().addPathSegment("ping").build()
+            val (code, body) = pingOnce(pingClient, pingUrl) ?: return ProbeResult.Unreachable
+            return when (code) {
+                200 -> if (UUID_PATTERN.matches(body)) ProbeResult.Found(body.lowercase())
+                else ProbeResult.Unreachable
+
+                503 -> ProbeResult.Unavailable
+                else -> ProbeResult.Unreachable
+            }
+        }
     }
 }
