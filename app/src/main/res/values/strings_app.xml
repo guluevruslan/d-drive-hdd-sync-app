@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Общие строки приложения: доступ, сканер, батарея -->
+    <string name="scanner_unavailable">Сканер недоступен. Введите данные вручную.</string>
+</resources>
