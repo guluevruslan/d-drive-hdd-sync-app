@@ -1,0 +1,34 @@
+package photosync.app
+
+import android.content.Context
+import okhttp3.OkHttpClient
+import photosync.app.data.RoomSyncStore
+import photosync.app.data.SyncDatabase
+import photosync.app.media.MediaStoreSource
+import photosync.app.settings.KeystoreTokenCipher
+import photosync.app.settings.SettingsStore
+import photosync.app.settings.settingsDataStore
+import photosync.app.sync.SyncRunner
+import photosync.app.sync.SyncStatusStore
+import photosync.app.sync.statusDataStore
+
+/** Зависимости приложения: по одному экземпляру на процесс, создаются при первом обращении. */
+class AppContainer(context: Context) {
+    private val context = context.applicationContext ?: context
+
+    val settingsStore by lazy { SettingsStore(this.context.settingsDataStore, KeystoreTokenCipher()) }
+    val statusStore by lazy { SyncStatusStore(this.context.statusDataStore) }
+    val database by lazy { SyncDatabase.create(this.context) }
+    val mediaSource by lazy { MediaStoreSource(this.context) }
+    val httpClient by lazy { OkHttpClient() }
+
+    val syncRunner by lazy {
+        SyncRunner(
+            settingsStore = settingsStore,
+            statusStore = statusStore,
+            store = { RoomSyncStore(database.recordDao()) },
+            source = mediaSource,
+            httpClient = httpClient,
+        )
+    }
+}
