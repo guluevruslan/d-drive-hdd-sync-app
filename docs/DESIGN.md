@@ -25,7 +25,7 @@
 - `Sha256` — хеш потока.
 - `PiConfig(baseUrl, token, archiveId)`, `SetupPayload` — разбор QR и ручного ввода.
 - `PiClient` — HTTP к серверу. `DriveClient` — HTTP к Drive API v3.
-- `MediaItem`, `SyncRecord`, интерфейсы `MediaSource`, `SyncStore`, `ArchiveTarget`, `CloudTarget`; `SyncEngine` — один проход синхронизации.
+- `MediaItem`, `SyncRecord`, интерфейсы `MediaSource`, `SyncStore`, `ArchiveTarget`, `CloudTarget`; `SyncPlanner` — чистые правила сверки и отбора; `SyncEngine` — один проход синхронизации.
 
 ## 4. QR-код
 Текст: `photosync:setup?v=1&url=<..>&token=<..>&id=<..>`, значения в percent-кодировке. Схема в манифесте **не** регистрируется: иначе токен мог бы получить чужой обработчик. Сканер — Google code scanner (без разрешения на камеру).
@@ -74,7 +74,8 @@
 | T1 | каркас, `core`, `Sha256` | Pi |
 | T2 | `PiClient` | Pi |
 | T3 | `SetupPayload` | Pi |
-| T4 | `SyncEngine` | Pi |
+| T4 | данные синхронизации, `SyncPlanner` (сверка и отбор) | Pi |
+| T11 | `SyncEngine` (отправка), сразу после T4 | Pi |
 | T5 | `DriveClient` | Pi |
 | T6 | каркас `app`, GitHub Actions, подпись APK | CI |
 | T7 | Room и MediaStore | CI, телефон |
