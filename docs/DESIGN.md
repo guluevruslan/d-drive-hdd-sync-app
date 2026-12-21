@@ -24,7 +24,7 @@
 ## 3. Классы `core`
 - `Sha256` — хеш потока.
 - `PiConfig(baseUrl, token, archiveId)`, `SetupPayload` — разбор QR и ручного ввода.
-- `PiClient` — HTTP к серверу. `DriveClient` — HTTP к Drive API v3.
+- `PiClient` — HTTP к серверу. `DriveApi` и `DriveClient` — HTTP к Drive API v3.
 - `MediaItem`, `SyncRecord`, интерфейсы `MediaSource`, `SyncStore`, `ArchiveTarget`, `CloudTarget`; `SyncPlanner` — чистые правила сверки и отбора; `SyncEngine` — один проход синхронизации.
 
 ## 4. QR-код
@@ -76,7 +76,8 @@
 | T3 | `SetupPayload` | Pi |
 | T4 | данные синхронизации, `SyncPlanner` (сверка и отбор) | Pi |
 | T11 | `SyncEngine` (отправка), сразу после T4 | Pi |
-| T5 | `DriveClient` | Pi |
+| T5 | `DriveApi` (поиск, папка, начало загрузки) | Pi |
+| T12 | `DriveClient` (загрузка с продолжением), сразу после T5 | Pi |
 | T6 | каркас `app`, GitHub Actions, подпись APK | CI |
 | T7 | Room и MediaStore | CI, телефон |
 | T8 | настройки, Keystore, экран настройки с QR | CI, телефон |
