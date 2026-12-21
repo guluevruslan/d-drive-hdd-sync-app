@@ -7,8 +7,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selectable
-import androidx.compose.foundation.toggleable
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.DatePicker
@@ -16,6 +16,7 @@ import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
@@ -44,13 +45,13 @@ import photosync.core.SyncSettings
 
 /** С какого момента отправлять файлы. */
 sealed interface StartFrom {
-    /** startFromMillis == null: отправлять только новые. */
+    /** Только новые с текущего момента (сохраняется как текущее время). */
     data object NewOnly : StartFrom
 
-    /** startFromMillis == 0: отправлять всё. */
+    /** Всё (startFromMillis == 0). */
     data object All : StartFrom
 
-    /** startFromMillis > 0: отправлять начиная с этой даты. */
+    /** Начиная с даты (startFromMillis > 0). */
     data class Date(val millis: Long) : StartFrom
 }
 
@@ -197,30 +198,23 @@ fun SettingsScreen(
                 ),
                 style = MaterialTheme.typography.bodyMedium,
             )
-            val currentStart = startFromOf(settings.startFromMillis)
-            StartRow(
-                title = stringResource(R.string.settings_start_new),
-                selected = currentStart is StartFrom.NewOnly,
-                onSelect = { onStartFrom(StartFrom.NewOnly) },
-            )
-            StartRow(
-                title = stringResource(R.string.settings_start_all),
-                selected = currentStart is StartFrom.All,
-                onSelect = { onStartFrom(StartFrom.All) },
-            )
-            StartRow(
-                title = stringResource(R.string.settings_start_date),
-                selected = currentStart is StartFrom.Date,
-                onSelect = {
-                    val millis = (currentStart as? StartFrom.Date)?.millis
-                        ?: System.currentTimeMillis()
-                    onStartFrom(StartFrom.Date(millis))
-                },
-            )
-            if (currentStart is StartFrom.Date) {
-                TextButton(onClick = { showDatePicker = true }) {
-                    Text(stringResource(R.string.settings_pick_date))
-                }
+            OutlinedButton(
+                onClick = { onStartFrom(StartFrom.NewOnly) },
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(stringResource(R.string.settings_start_new))
+            }
+            OutlinedButton(
+                onClick = { onStartFrom(StartFrom.All) },
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(stringResource(R.string.settings_start_all))
+            }
+            OutlinedButton(
+                onClick = { showDatePicker = true },
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(stringResource(R.string.settings_pick_date))
             }
 
             HorizontalDivider()
@@ -276,43 +270,15 @@ private fun TargetRow(
     }
 }
 
-/** Короткая строка с RadioButton: нажимается целиком. */
-@Composable
-private fun StartRow(
-    title: String,
-    selected: Boolean,
-    onSelect: () -> Unit,
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .selectable(
-                selected = selected,
-                role = Role.RadioButton,
-                onClick = onSelect,
-            )
-            .padding(vertical = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
-        RadioButton(selected = selected, onClick = null)
-        Text(text = title, style = MaterialTheme.typography.bodyLarge)
-    }
-}
-
 /** Текущее значение «какие файлы отправлять» для строки «Сейчас: …». */
 @Composable
 private fun startFromSummary(startFromMillis: Long?): String = when {
-    startFromMillis == null -> stringResource(R.string.settings_start_new)
+    startFromMillis == null -> stringResource(R.string.settings_start_none)
     startFromMillis == 0L -> stringResource(R.string.settings_start_all)
-    else -> DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(startFromMillis))
-}
-
-/** Начальное значение из настроек. */
-private fun startFromOf(startFromMillis: Long?): StartFrom = when (startFromMillis) {
-    null -> StartFrom.NewOnly
-    0L -> StartFrom.All
-    else -> StartFrom.Date(startFromMillis)
+    else -> stringResource(
+        R.string.settings_start_from,
+        DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(startFromMillis)),
+    )
 }
 
 /**

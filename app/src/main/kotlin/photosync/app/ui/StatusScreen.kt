@@ -157,10 +157,6 @@ fun StatusScreen(
                         Button(onClick = onOpenBatterySettings) {
                             Text(stringResource(R.string.status_battery_open))
                         }
-                        Text(
-                            text = stringResource(R.string.status_battery_hint),
-                            style = MaterialTheme.typography.bodySmall,
-                        )
                     }
                 }
             }
@@ -188,6 +184,11 @@ fun StatusScreen(
                     }
                 }
             }
+
+            Text(
+                text = stringResource(R.string.status_battery_hint),
+                style = MaterialTheme.typography.bodySmall,
+            )
         }
     }
 }
@@ -226,8 +227,7 @@ private fun stopReasonText(stop: StopReason): String = when (stop) {
 @Composable
 private fun pingReasonText(ping: PingResult): String? = when (ping) {
     PingResult.HOME -> null
-    PingResult.FOREIGN,
-    PingResult.UNAVAILABLE,
-    PingResult.UNREACHABLE,
-    -> stringResource(R.string.status_reason_not_home)
+    PingResult.UNAVAILABLE -> stringResource(R.string.status_reason_archive_unavailable)
+    PingResult.FOREIGN -> stringResource(R.string.status_reason_foreign)
+    PingResult.UNREACHABLE -> stringResource(R.string.status_reason_unreachable)
 }
