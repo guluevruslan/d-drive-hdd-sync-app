@@ -20,8 +20,8 @@ class MediaStoreSource(private val context: Context) : MediaSource {
             throw IOException("Основной том недоступен")
         }
 
-        // DATE_TAKEN объявлен в ImageColumns/VideoColumns ("_datetaken"), у FileColumns его нет.
-        val dateTaken = MediaStore.ImageColumns.DATE_TAKEN
+        // DATE_TAKEN объявлен в MediaColumns ("datetaken"), у FileColumns его нет.
+        val dateTaken = MediaStore.MediaColumns.DATE_TAKEN
         val projection = arrayOf(
             FileColumns._ID,
             FileColumns.DISPLAY_NAME,

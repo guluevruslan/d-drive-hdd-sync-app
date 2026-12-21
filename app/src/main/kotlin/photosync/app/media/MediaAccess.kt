@@ -5,7 +5,7 @@ import android.content.Context
 import android.content.pm.PackageManager
 
 /** Насколько приложению разрешён доступ к медиафайлам. */
-enum MediaAccess { FULL, PARTIAL, NONE }
+enum class MediaAccess { FULL, PARTIAL, NONE }
 
 /** Полный доступ — выданы READ_MEDIA_IMAGES, READ_MEDIA_VIDEO и ACCESS_MEDIA_LOCATION. */
 fun mediaAccess(context: Context): MediaAccess {
