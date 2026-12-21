@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
@@ -17,6 +18,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -47,11 +49,25 @@ fun SetupScreen(
     onConfirm: () -> Unit,
     onCancel: () -> Unit,
 ) {
+    // Введённое живёт вне when: при Checking шаг ввода уходит с экрана,
+    // но значения не должны теряться. Только remember — в сохранённое
+    // состояние (rememberSaveable) токен попадать не должен.
+    var showManual by remember { mutableStateOf(false) }
+    var address by remember { mutableStateOf("") }
+    var token by remember { mutableStateOf("") }
+    LaunchedEffect(state) {
+        if (state == SetupState.Done) {
+            token = ""
+            address = ""
+            showManual = false
+        }
+    }
     Scaffold { innerPadding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
+                .imePadding()
                 .verticalScroll(rememberScrollState())
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -66,7 +82,13 @@ fun SetupScreen(
                 when (val current = state) {
                     is SetupState.Input -> InputStep(
                         error = current.error,
+                        showManual = showManual,
+                        address = address,
+                        token = token,
                         onScan = onScan,
+                        onToggleManual = { showManual = !showManual },
+                        onAddressChange = { address = it },
+                        onTokenChange = { token = it },
                         onManual = onManual,
                     )
 
@@ -124,7 +146,13 @@ private fun AccessStep(
 @Composable
 private fun InputStep(
     error: SetupError?,
+    showManual: Boolean,
+    address: String,
+    token: String,
     onScan: () -> Unit,
+    onToggleManual: () -> Unit,
+    onAddressChange: (String) -> Unit,
+    onTokenChange: (String) -> Unit,
     onManual: (address: String, token: String) -> Unit,
 ) {
     Text(
@@ -149,17 +177,13 @@ private fun InputStep(
         Text(stringResource(R.string.setup_scan))
     }
 
-    // Токен — только в remember: в сохранённое состояние он попадать не должен.
-    var showManual by remember { mutableStateOf(false) }
-    TextButton(onClick = { showManual = !showManual }) {
+    TextButton(onClick = onToggleManual) {
         Text(stringResource(R.string.setup_manual))
     }
     if (showManual) {
-        var address by remember { mutableStateOf("") }
-        var token by remember { mutableStateOf("") }
         OutlinedTextField(
             value = address,
-            onValueChange = { address = it },
+            onValueChange = onAddressChange,
             label = { Text(stringResource(R.string.setup_address_label)) },
             placeholder = { Text(stringResource(R.string.setup_address_hint)) },
             singleLine = true,
@@ -167,7 +191,7 @@ private fun InputStep(
         )
         OutlinedTextField(
             value = token,
-            onValueChange = { token = it },
+            onValueChange = onTokenChange,
             label = { Text(stringResource(R.string.setup_token_label)) },
             singleLine = true,
             visualTransformation = PasswordVisualTransformation(),
