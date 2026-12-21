@@ -190,6 +190,20 @@ class PiClientTest {
         }
     }
 
+    @Test
+    fun `error body is read at most 1kb and message stays short`() {
+        // OkHttp не отдаёт тело у HEAD, поэтому большая ошибка проверяется на PUT
+        val bigBody = "x".repeat(1024 * 1024)
+        server.enqueue(MockResponse(code = 500, body = bigBody))
+        val data = ByteArray(1)
+        val error = assertThrows(PiException::class.java) {
+            client().upload(sha, "a.jpg", null, data.size.toLong()) { ByteArrayInputStream(data) }
+        }
+        assertEquals(500, error.code)
+        assertTrue(error.message!!.length < 300, "сообщение короткое: ${error.message!!.length}")
+        assertFalse(error.message!!.contains(bigBody.take(2000)), "тело не читается целиком")
+    }
+
     // --- редиректы и утечка токена ---
 
     @Test

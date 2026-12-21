@@ -38,6 +38,7 @@ class PiException(val reason: Reason, val code: Int, body: String) :
 
 private const val MAX_BODY_IN_MESSAGE = 200
 private const val MAX_PING_BODY = 1024L
+private const val MAX_ERROR_BODY = 1024L
 private const val HEX = "0123456789ABCDEF"
 private val APPLICATION_OCTET_STREAM = "application/octet-stream".toMediaType()
 
@@ -80,14 +81,14 @@ class PiClient(
         }
     }
 
-    /** HEAD /files/{sha256}: файла в архиве ещё нет. */
+    /** HEAD /files/{sha256}: true — файл уже в архиве, false — ещё нет. */
     fun exists(sha256: String): Boolean {
         val request = authorized(url("files", sha256)).head().build()
         return http.newCall(request).execute().use { response ->
             when (response.code) {
                 200 -> true
                 404 -> false
-                else -> throw PiException.of(response.code, response.body.string())
+                else -> throw PiException.of(response.code, response.peekBody(MAX_ERROR_BODY).string())
             }
         }
     }
@@ -123,7 +124,7 @@ class PiClient(
             when (response.code) {
                 201 -> UploadResult(created = true, path = response.body.string().trim())
                 200 -> UploadResult(created = false, path = response.body.string().trim())
-                else -> throw PiException.of(response.code, response.body.string())
+                else -> throw PiException.of(response.code, response.peekBody(MAX_ERROR_BODY).string())
             }
         }
     }
