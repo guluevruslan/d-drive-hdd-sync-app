@@ -43,7 +43,7 @@ jobs:
           VERSION_CODE: ${{ github.run_number }}
         run: |
           set -o pipefail
-          tasks=":core:build :app:lintDebug :app:assembleDebug"
+          tasks=":core:build :app:testDebugUnitTest :app:lintDebug :app:assembleDebug"
           if [ -n "$KEYSTORE_FILE" ]; then
             tasks="$tasks :app:assembleRelease"
           fi
