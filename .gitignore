@@ -9,3 +9,9 @@ local.properties
 .idea/
 *.iml
 .claude/settings.local.json
+
+# Служебные файлы работы с агентами, только локально
+/CLAUDE.md
+/REVIEW.md
+/tasks/
+/.claude/
