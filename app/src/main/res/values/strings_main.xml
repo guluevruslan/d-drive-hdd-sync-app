@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Экран состояния -->
+    <string name="status_title">Состояние</string>
+    <string name="status_never">Ещё не запускалось</string>
+    <string name="status_running">Идёт отправка</string>
+    <string name="status_all_sent">Всё отправлено</string>
+    <plurals name="status_left">
+        <item quantity="one">Остался %d файл</item>
+        <item quantity="few">Осталось %d файла</item>
+        <item quantity="many">Осталось %d файлов</item>
+        <item quantity="other">Осталось %d файлов</item>
+    </plurals>
+    <string name="status_need_setup">Нужна настройка</string>
+    <string name="status_no_photo_access">Нет доступа к фото</string>
+    <string name="status_error">Ошибка</string>
+    <string name="status_last_run">Последний проход: %s</string>
+    <string name="status_last_success">Последний полный успех: %s</string>
+    <string name="status_last_success_never">Полного успеха ещё не было</string>
+    <plurals name="status_count_pi">
+        <item quantity="one">На Pi ушёл %d файл</item>
+        <item quantity="few">На Pi ушло %d файла</item>
+        <item quantity="many">На Pi ушло %d файлов</item>
+        <item quantity="other">На Pi ушло %d файлов</item>
+    </plurals>
+    <plurals name="status_count_drive">
+        <item quantity="one">В Drive ушёл %d файл</item>
+        <item quantity="few">В Drive ушло %d файла</item>
+        <item quantity="many">В Drive ушло %d файлов</item>
+        <item quantity="other">В Drive ушло %d файлов</item>
+    </plurals>
+    <plurals name="status_count_failed">
+        <item quantity="one">С ошибкой %d файл</item>
+        <item quantity="few">С ошибкой %d файла</item>
+        <item quantity="many">С ошибкой %d файлов</item>
+        <item quantity="other">С ошибкой %d файлов</item>
+    </plurals>
+    <string name="status_reason_cancelled">Отправка отменена</string>
+    <string name="status_reason_unauthorized">Токен не подошёл, нужно настроить заново</string>
+    <string name="status_reason_archive_unavailable">Архив на Pi недоступен</string>
+    <string name="status_reason_no_space">На Pi закончилось место</string>
+    <string name="status_reason_connection">Нет связи с Pi</string>
+    <string name="status_reason_cloud">Ошибка облака Google</string>
+    <string name="status_reason_not_home">Телефон был не дома</string>
+    <string name="status_sync_now">Отправить сейчас</string>
+    <string name="status_battery_title">Ограничение батареи</string>
+    <string name="status_battery_text">Система может не давать приложению работать ночью. Снимите ограничение для этого приложения.</string>
+    <string name="status_battery_open">Открыть настройки батареи</string>
+    <string name="status_battery_hint">На Xiaomi добавьте приложение в исключения автозапуска, на Samsung — в список «спящие приложения».</string>
+    <string name="status_new_folders_title">Новые папки</string>
+    <string name="status_new_folders_text">В этих папках появились фото, но они пока не отправляются:</string>
+    <string name="status_choose_folders">Выбрать папки</string>
+    <string name="status_open_settings">Настройки</string>
+
+    <!-- Экран папок -->
+    <string name="folders_title">Папки</string>
+    <string name="folders_back">Назад</string>
+    <string name="folders_empty">сейчас пуста</string>
+    <plurals name="folders_count">
+        <item quantity="one">%d файл</item>
+        <item quantity="few">%d файла</item>
+        <item quantity="many">%d файлов</item>
+        <item quantity="other">%d файлов</item>
+    </plurals>
+
+    <!-- Экран настроек -->
+    <string name="settings_title">Настройки</string>
+    <string name="settings_back">Назад</string>
+    <string name="settings_target_label">Куда отправлять</string>
+    <string name="settings_target_current">Сейчас: %s</string>
+    <string name="settings_target_auto">Автоматически</string>
+    <string name="settings_target_auto_hint">Сначала на Pi, если дома; остальное — в Drive</string>
+    <string name="settings_target_pi">Только Pi</string>
+    <string name="settings_target_pi_hint">Отправлять только домашнему архиву</string>
+    <string name="settings_target_drive">Только Drive</string>
+    <string name="settings_target_drive_hint">Всё сразу в Google Drive</string>
+    <string name="settings_days_label">Через сколько дней отправлять в Drive</string>
+    <plurals name="settings_days_count">
+        <item quantity="one">%d день</item>
+        <item quantity="few">%d дня</item>
+        <item quantity="many">%d дней</item>
+        <item quantity="other">%d дней</item>
+    </plurals>
+    <string name="settings_days_same_day">в тот же день</string>
+    <string name="settings_minus">−</string>
+    <string name="settings_plus">+</string>
+    <string name="settings_charging">Требовать зарядку</string>
+    <string name="settings_charging_hint">Ночью телефон должен быть на зарядке</string>
+    <string name="settings_start_label">Какие файлы отправлять</string>
+    <string name="settings_start_current">Сейчас: %s</string>
+    <string name="settings_start_new">Только новые</string>
+    <string name="settings_start_all">Все</string>
+    <string name="settings_start_date">Начиная с даты</string>
+    <string name="settings_pick_date">Выбрать дату</string>
+    <string name="settings_date_ok">Готово</string>
+    <string name="settings_date_cancel">Отмена</string>
+    <string name="settings_pi_address">Адрес Pi: %s</string>
+    <string name="settings_pi_missing">Адрес Pi не задан</string>
+    <string name="settings_reconnect">Подключить заново</string>
+</resources>
