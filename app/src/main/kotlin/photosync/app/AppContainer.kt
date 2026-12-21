@@ -1,6 +1,7 @@
 package photosync.app
 
 import android.content.Context
+import androidx.work.WorkManager
 import okhttp3.OkHttpClient
 import photosync.app.data.RoomSyncStore
 import photosync.app.data.SyncDatabase
@@ -9,6 +10,7 @@ import photosync.app.settings.KeystoreTokenCipher
 import photosync.app.settings.SettingsStore
 import photosync.app.settings.settingsDataStore
 import photosync.app.sync.SyncRunner
+import photosync.app.sync.SyncScheduler
 import photosync.app.sync.SyncStatusStore
 import photosync.app.sync.statusDataStore
 
@@ -21,6 +23,8 @@ class AppContainer(context: Context) {
     val database by lazy { SyncDatabase.create(this.context) }
     val mediaSource by lazy { MediaStoreSource(this.context) }
     val httpClient by lazy { OkHttpClient() }
+
+    val scheduler by lazy { SyncScheduler(WorkManager.getInstance(this.context)) }
 
     val syncRunner by lazy {
         SyncRunner(
