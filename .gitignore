@@ -1,0 +1,11 @@
+.gradle/
+build/
+.worktrees/
+local.properties
+*.keystore
+*.jks
+*.apk
+*.aab
+.idea/
+*.iml
+.claude/settings.local.json
