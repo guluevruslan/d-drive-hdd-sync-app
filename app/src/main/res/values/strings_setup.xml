@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Шаг 1: доступ к медиа -->
+    <string name="setup_access_title">Доступ к фото и видео</string>
+    <string name="setup_access_body">Чтобы отправлять новые фото и видео в домашний архив, приложению нужен доступ ко всем фото и видео и к месту съёмки. Без доступа к месту съёмки Android убирает геолокацию из копий.</string>
+    <string name="setup_access_grant">Разрешить доступ</string>
+    <string name="setup_access_partial">Сейчас разрешён доступ только к части фото. Нужен доступ ко всем фото и видео: откройте настройки приложения и разрешите доступ ко всем.</string>
+    <string name="setup_access_open_settings">Открыть настройки приложения</string>
+
+    <!-- Шаг 2: ввод адреса и токена -->
+    <string name="setup_input_title">Подключение к Pi</string>
+    <string name="setup_input_network">Телефон должен быть в домашней сети, где стоит Pi.</string>
+    <string name="setup_scan">Сканировать QR-код</string>
+    <string name="setup_manual">Ввести вручную</string>
+    <string name="setup_address_label">Адрес Pi</string>
+    <string name="setup_address_hint">192.168.1.5</string>
+    <string name="setup_token_label">Токен</string>
+    <string name="setup_connect">Подключиться</string>
+
+    <!-- Проверка подключения -->
+    <string name="setup_checking">Проверяем подключение</string>
+
+    <!-- Подтверждение архива -->
+    <string name="setup_confirm_title">Проверьте архив</string>
+    <string name="setup_confirm_address">Адрес Pi: %1$s</string>
+    <string name="setup_confirm_archive">archive-id: %1$s</string>
+    <string name="setup_confirm_hint">Сверьте archive-id с файлом archive-id на Pi — они должны совпадать.</string>
+    <string name="setup_confirm_ok">Это мой архив</string>
+    <string name="setup_confirm_cancel">Отмена</string>
+
+    <!-- Готово -->
+    <string name="setup_done">Pi подключён</string>
+
+    <!-- Ошибки настройки: каждая с подсказкой, что сделать -->
+    <string name="setup_error_format">Это не код настройки. Сканируйте QR-код, который показывает Pi.</string>
+    <string name="setup_error_version">Код сделан другой версией приложения. Обновите приложение и сгенерируйте код на Pi заново.</string>
+    <string name="setup_error_address">Адрес Pi указан неверно. Пример: 192.168.1.5</string>
+    <string name="setup_error_token">Токен не подошёл: он слишком короткий или в нём есть пробелы. Скопируйте его целиком с Pi.</string>
+    <string name="setup_error_archive_id">archive-id в коде неверный. Сгенерируйте код на Pi заново.</string>
+    <string name="setup_error_unreachable">Не удалось связаться с Pi. Проверьте, что телефон в домашней сети и Pi включён.</string>
+    <string name="setup_error_foreign">Этот код от другого архива. Сканируйте код своего Pi.</string>
+    <string name="setup_error_archive_unavailable">Pi отвечает, но архив сейчас недоступен. Подождите немного и попробуйте снова.</string>
+    <string name="setup_error_wrong_token">Токен не подошёл. Проверьте токен на Pi и введите его заново.</string>
+    <string name="setup_error_server">На Pi произошла ошибка. Попробуйте позже.</string>
+    <string name="setup_error_storage">Не удалось сохранить настройки. Попробуйте ещё раз.</string>
+</resources>
