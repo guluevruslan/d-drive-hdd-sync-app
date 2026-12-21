@@ -77,6 +77,8 @@ dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0")
     implementation("androidx.work:work-runtime:2.12.0")
     implementation("com.google.android.gms:play-services-code-scanner:16.1.0")
+    // code-scanner тянет старый androidx.fragment, с ним registerForActivityResult ломается (lint InvalidFragmentVersionForActivityResult).
+    implementation("androidx.fragment:fragment:1.8.9")
 
     testImplementation("junit:junit:4.13.2")
     testImplementation("androidx.work:work-testing:2.12.0")
