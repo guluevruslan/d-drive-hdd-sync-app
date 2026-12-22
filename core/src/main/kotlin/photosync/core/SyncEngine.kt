@@ -211,6 +211,7 @@ class SyncEngine(
             record = record.copy(
                 piUploaded = record.piUploaded || readyElsewhere.piUploaded,
                 driveUploaded = record.driveUploaded || readyElsewhere.driveUploaded,
+                uploadedAtMillis = record.uploadedAtMillis ?: clock.millis(),
             )
             store.put(record)
             records[record.mediaId] = record
@@ -289,8 +290,11 @@ class SyncEngine(
         }
     }
 
-    private fun markUploaded(record: SyncRecord, route: Route): SyncRecord =
-        if (route == Route.PI) record.copy(piUploaded = true) else record.copy(driveUploaded = true)
+    private fun markUploaded(record: SyncRecord, route: Route): SyncRecord = record.copy(
+        piUploaded = if (route == Route.PI) true else record.piUploaded,
+        driveUploaded = if (route == Route.PI) record.driveUploaded else true,
+        uploadedAtMillis = record.uploadedAtMillis ?: clock.millis(),
+    )
 
     /** Индекс отправленных по хешу: обновляется после каждого успешного файла. */
     private fun remember(uploadedByHash: HashMap<String, SyncRecord>, record: SyncRecord) {

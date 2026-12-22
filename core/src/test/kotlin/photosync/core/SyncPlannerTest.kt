@@ -44,7 +44,9 @@ class SyncPlannerTest {
         sha256: String? = "hash",
         piUploaded: Boolean = false,
         driveUploaded: Boolean = false,
-    ) = SyncRecord(mediaId, size, modifiedMillis, firstSeenMillis, sha256, piUploaded, driveUploaded)
+        excluded: Boolean = false,
+        forced: Boolean = false,
+    ) = SyncRecord(mediaId, size, modifiedMillis, firstSeenMillis, sha256, piUploaded, driveUploaded, excluded, forced)
 
     private fun reconcile(items: List<MediaItem>, records: List<SyncRecord>, at: Long = now) =
         SyncPlanner.reconcile(items, records, settings, at)
@@ -185,6 +187,38 @@ class SyncPlannerTest {
     @Test
     fun `file without a record is not waiting`() {
         assertEquals(emptyList<Pair<MediaItem, SyncRecord>>(), SyncPlanner.waiting(listOf(item()), emptyList(), settings))
+    }
+
+    @Test
+    fun `excluded file is not waiting`() {
+        val items = listOf(item(id = 1), item(id = 2))
+        val records = listOf(
+            record(mediaId = 1, excluded = true),
+            record(mediaId = 2),
+        )
+        assertEquals(listOf(2L), SyncPlanner.waiting(items, records, settings).map { it.first.id })
+    }
+
+    @Test
+    fun `forced file outside folders and older than start date is waiting`() {
+        val outside = item(id = 1, folder = other)
+        val old = item(id = 2, addedMillis = start - DAY)
+        val records = listOf(
+            record(mediaId = 1, forced = true),
+            record(mediaId = 2, forced = true),
+        )
+        val result = SyncPlanner.waiting(listOf(outside, old), records, settings)
+        assertEquals(setOf(1L, 2L), result.map { it.first.id }.toSet())
+    }
+
+    @Test
+    fun `reset keeps excluded and forced and clears uploadedAtMillis`() {
+        val kept = record(excluded = true, forced = true).copy(mediaId = 1, uploadedAtMillis = now)
+        val result = reconcile(listOf(item(id = 1, size = 200)), listOf(kept))
+        val reset = result.put.single()
+        assertTrue(reset.excluded, "excluded сохраняется")
+        assertTrue(reset.forced, "forced сохраняется")
+        assertEquals(null, reset.uploadedAtMillis, "uploadedAtMillis обнулён")
     }
 
     // --- isDueForDrive ---

@@ -64,7 +64,13 @@ class SyncEngineTest {
         sha256: String? = null,
         piUploaded: Boolean = false,
         driveUploaded: Boolean = false,
-    ) = SyncRecord(mediaId, size, modifiedMillis, firstSeenMillis, sha256, piUploaded, driveUploaded)
+        excluded: Boolean = false,
+        forced: Boolean = false,
+        uploadedAtMillis: Long? = null,
+    ) = SyncRecord(
+        mediaId, size, modifiedMillis, firstSeenMillis, sha256,
+        piUploaded, driveUploaded, excluded, forced, uploadedAtMillis,
+    )
 
     private fun seed(items: List<MediaItem>, records: List<SyncRecord>) {
         source.items = items
@@ -625,6 +631,85 @@ class SyncEngineTest {
         assertEquals(StopReason.CANCELLED, report.stop)
         assertEquals(0, pi.uploads.size)
         assertEquals(0, report.sentToPi)
+    }
+
+    // --- пометки и время отметки ---
+
+    @Test
+    fun `upload to pi sets uploadedAtMillis from clock`() {
+        seed(listOf(item()), listOf(record()))
+        pi.pingResult = PingResult.HOME
+
+        run()
+
+        assertEquals(now, store.records.single().uploadedAtMillis)
+    }
+
+    @Test
+    fun `upload to drive sets uploadedAtMillis from clock`() {
+        seed(listOf(item()), listOf(record(sha256 = "abc")))
+        pi.pingResult = PingResult.UNREACHABLE
+
+        run()
+
+        assertEquals(now, store.records.single().uploadedAtMillis)
+    }
+
+    @Test
+    fun `existing uploadedAtMillis is not overwritten`() {
+        val old = now - 5 * DAY
+        seed(listOf(item()), listOf(record(uploadedAtMillis = old)))
+        pi.pingResult = PingResult.HOME
+
+        run()
+
+        assertEquals(old, store.records.single().uploadedAtMillis)
+    }
+
+    @Test
+    fun `readyElsewhere sets uploadedAtMillis from clock`() {
+        val hash = hashOf("same".toByteArray())
+        seed(
+            listOf(item(id = 1, size = 4), item(id = 2, size = 4)),
+            listOf(
+                record(mediaId = 1, size = 4, sha256 = hash, piUploaded = true),
+                record(mediaId = 2, size = 4, sha256 = hash),
+            ),
+        )
+        source.content[1] = "same".toByteArray()
+        source.content[2] = "same".toByteArray()
+        pi.pingResult = PingResult.FOREIGN
+
+        run()
+
+        assertEquals(now, store.records.first { it.mediaId == 2L }.uploadedAtMillis)
+    }
+
+    @Test
+    fun `excluded file is not sent`() {
+        seed(listOf(item()), listOf(record(excluded = true)))
+        pi.pingResult = PingResult.HOME
+
+        val report = run()
+
+        assertEquals(0, report.sentToPi)
+        assertTrue(store.records.single().excluded, "пометка сохраняется")
+        assertEquals(0, report.waiting)
+    }
+
+    @Test
+    fun `forced file outside folders and older than start date is sent`() {
+        seed(
+            listOf(item(folder = "Pictures/Other", addedMillis = start - DAY)),
+            listOf(record(forced = true)),
+        )
+        pi.pingResult = PingResult.HOME
+
+        val report = run()
+
+        assertEquals(1, report.sentToPi)
+        assertTrue(store.records.single().forced, "пометка сохраняется")
+        assertEquals(now, store.records.single().uploadedAtMillis)
     }
 
     // --- фейки ---

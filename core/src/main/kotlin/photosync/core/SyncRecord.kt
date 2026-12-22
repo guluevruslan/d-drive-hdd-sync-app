@@ -12,4 +12,10 @@ data class SyncRecord(
     val sha256: String?,
     val piUploaded: Boolean,
     val driveUploaded: Boolean,
+    /** Пользователь пометил «не отправлять». */
+    val excluded: Boolean = false,
+    /** Пользователь пометил «отправить», даже если файл вне выбранных папок или старше даты начала. */
+    val forced: Boolean = false,
+    /** Когда файл впервые получил отметку piUploaded или driveUploaded. */
+    val uploadedAtMillis: Long? = null,
 )

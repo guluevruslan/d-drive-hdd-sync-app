@@ -15,7 +15,8 @@ object SyncPlanner {
      * - записи, файла которых больше нет, — в delete (независимо от выбора папок);
      * - подходящий файл (папка выбрана и addedMillis не раньше даты начала) без записи — новая запись;
      * - запись с другим size или modifiedMillis сбрасывается (firstSeen = now, хеш и статусы
-     *   обнуляются) для любого файла, в том числе неподходящего;
+     *   обнуляются, uploadedAtMillis = null, пометки excluded и forced сохраняются) для любого
+     *   файла, в том числе неподходящего;
      * - остальное не трогается.
      */
     fun reconcile(
@@ -51,6 +52,7 @@ object SyncPlanner {
                         sha256 = null,
                         piUploaded = false,
                         driveUploaded = false,
+                        uploadedAtMillis = null,
                     )
             }
         }
@@ -59,7 +61,8 @@ object SyncPlanner {
     }
 
     /**
-     * Подходящие файлы с записью, куда не ушёл ни Pi, ни Drive.
+     * Файлы с записью, куда не ушёл ни Pi, ни Drive: подходящие или принудительно
+     * отмеченные, но не помеченные «не отправлять».
      * Порядок: addedMillis, затем id.
      */
     fun waiting(
@@ -69,12 +72,114 @@ object SyncPlanner {
     ): List<Pair<MediaItem, SyncRecord>> {
         val recordById = records.associateBy { it.mediaId }
         return items.asSequence()
-            .filter { isSuitable(it, settings) }
             .mapNotNull { item -> recordById[item.id]?.let { item to it } }
-            .filter { (_, record) -> !record.piUploaded && !record.driveUploaded }
+            .filter { (item, record) ->
+                (isSuitable(item, settings) || record.forced) &&
+                    !record.excluded && !record.piUploaded && !record.driveUploaded
+            }
             .sortedWith(compareBy({ it.first.addedMillis }, { it.first.id }))
             .toList()
     }
+
+    /** Состояние файла для списка библиотеки. */
+    fun state(item: MediaItem, record: SyncRecord?, settings: SyncSettings): ItemState {
+        val fresh = record != null &&
+            record.size == item.size &&
+            record.modifiedMillis == item.modifiedMillis
+        return when {
+            fresh && (record.piUploaded || record.driveUploaded) -> ItemState.SENT
+            record?.excluded == true -> ItemState.EXCLUDED
+            isSuitable(item, settings) || record?.forced == true -> ItemState.PENDING
+            else -> ItemState.OTHER
+        }
+    }
+
+    /** Сводка только по файлам из [items]; записи без файла не считаются. */
+    fun overview(
+        items: List<MediaItem>,
+        records: List<SyncRecord>,
+        settings: SyncSettings,
+        nowMillis: Long,
+    ): Overview {
+        val recordById = records.associateBy { it.mediaId }
+        val weekAgo = nowMillis - 7L * 24 * 3600 * 1000
+        var pendingCount = 0
+        var pendingBytes = 0L
+        var onPi = 0
+        var viaDrive = 0
+        var lastWeek = 0
+        var excluded = 0
+        for (item in items) {
+            val record = recordById[item.id]
+            when (state(item, record, settings)) {
+                ItemState.PENDING -> {
+                    pendingCount++
+                    pendingBytes += item.size
+                }
+
+                ItemState.EXCLUDED -> excluded++
+
+                ItemState.SENT -> {
+                    if (record!!.piUploaded) onPi++
+                    if (record.driveUploaded && !record.piUploaded) viaDrive++
+                    val uploadedAt = record.uploadedAtMillis
+                    if (uploadedAt != null && uploadedAt >= weekAgo) lastWeek++
+                }
+
+                ItemState.OTHER -> Unit
+            }
+        }
+        return Overview(pendingCount, pendingBytes, onPi, viaDrive, lastWeek, excluded)
+    }
+
+    /**
+     * Применяет пометку к файлам с перечисленными [ids]. Возвращает только изменённые
+     * или новые записи; неизвестные id пропускаются. Файл в состоянии SENT не меняется.
+     */
+    fun mark(
+        items: List<MediaItem>,
+        records: List<SyncRecord>,
+        ids: Set<Long>,
+        mark: Mark,
+        nowMillis: Long,
+    ): List<SyncRecord> {
+        val recordById = records.associateBy { it.mediaId }
+        val result = ArrayList<SyncRecord>()
+        for (item in items) {
+            if (item.id !in ids) continue
+            val existing = recordById[item.id]
+            if (existing != null &&
+                existing.size == item.size &&
+                existing.modifiedMillis == item.modifiedMillis &&
+                (existing.piUploaded || existing.driveUploaded)
+            ) {
+                continue
+            }
+            val updated = when (mark) {
+                Mark.SEND -> (existing ?: newRecord(item, nowMillis))
+                    .copy(excluded = false, forced = true)
+
+                Mark.EXCLUDE -> (existing ?: newRecord(item, nowMillis))
+                    .copy(excluded = true, forced = false)
+
+                Mark.INCLUDE ->
+                    if (existing != null && existing.excluded) existing.copy(excluded = false)
+                    else null
+            }
+            if (updated != null && updated != existing) result += updated
+        }
+        return result
+    }
+
+    private fun newRecord(item: MediaItem, nowMillis: Long): SyncRecord = SyncRecord(
+        mediaId = item.id,
+        size = item.size,
+        modifiedMillis = item.modifiedMillis,
+        firstSeenMillis = nowMillis,
+        sha256 = null,
+        piUploaded = false,
+        driveUploaded = false,
+    )
 
     /**
      * Разница местных календарных дат (now и firstSeen) не меньше driveAfterDays.
