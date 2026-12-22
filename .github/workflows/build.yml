@@ -66,6 +66,41 @@ jobs:
             }
           ' build.log
 
+      - name: Report failed tests
+        if: failure()
+        run: |
+          python3 - <<'PY'
+          import glob
+          import xml.etree.ElementTree as ET
+
+          shown = 0
+          for path in sorted(glob.glob("*/build/test-results/**/*.xml", recursive=True)):
+              try:
+                  root = ET.parse(path).getroot()
+              except Exception:
+                  continue
+              for tc in root.iter("testcase"):
+                  if shown >= 10:
+                      break
+                  bad = None
+                  for tag in ("failure", "error"):
+                      bad = tc.find(tag)
+                      if bad is not None:
+                          break
+                  if bad is None:
+                      continue
+                  msg = bad.get("message") or ""
+                  if not msg:
+                      msg = bad.text or ""
+                  msg = " | ".join(msg.splitlines())[:600]
+                  cls = tc.get("classname") or ""
+                  name = tc.get("name") or ""
+                  print(f"::error::{cls}.{name}: {msg}")
+                  shown += 1
+              if shown >= 10:
+                  break
+          PY
+
       - uses: actions/upload-artifact@v7
         with:
           name: app-debug
