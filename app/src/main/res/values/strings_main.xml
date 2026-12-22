@@ -1,40 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Экран состояния -->
-    <string name="status_title">Состояние</string>
-    <string name="status_never">Ещё не запускалось</string>
+    <string name="status_app_title">Photo Sync</string>
+    <string name="status_open_settings">Настройки</string>
     <string name="status_running">Идёт отправка</string>
-    <string name="status_all_sent">Всё отправлено</string>
-    <plurals name="status_left">
-        <item quantity="one">Остался %d файл</item>
-        <item quantity="few">Осталось %d файла</item>
-        <item quantity="many">Осталось %d файлов</item>
-        <item quantity="other">Осталось %d файлов</item>
-    </plurals>
-    <string name="status_need_setup">Нужна настройка</string>
-    <string name="status_no_photo_access">Нет доступа к фото</string>
-    <string name="status_error">Ошибка</string>
     <string name="status_last_run">Последний проход: %s</string>
-    <string name="status_last_success">Последний полный успех: %s</string>
-    <string name="status_last_success_never">Полного успеха ещё не было</string>
-    <plurals name="status_count_pi">
-        <item quantity="one">На Pi ушёл %d файл</item>
-        <item quantity="few">На Pi ушло %d файла</item>
-        <item quantity="many">На Pi ушло %d файлов</item>
-        <item quantity="other">На Pi ушло %d файлов</item>
-    </plurals>
-    <plurals name="status_count_drive">
-        <item quantity="one">В Drive ушёл %d файл</item>
-        <item quantity="few">В Drive ушло %d файла</item>
-        <item quantity="many">В Drive ушло %d файлов</item>
-        <item quantity="other">В Drive ушло %d файлов</item>
-    </plurals>
-    <plurals name="status_count_failed">
-        <item quantity="one">С ошибкой %d файл</item>
-        <item quantity="few">С ошибкой %d файла</item>
-        <item quantity="many">С ошибкой %d файлов</item>
-        <item quantity="other">С ошибкой %d файлов</item>
-    </plurals>
     <string name="status_reason_cancelled">Отправка отменена</string>
     <string name="status_reason_unauthorized">Токен не подошёл, нужно настроить заново</string>
     <string name="status_reason_archive_unavailable">Архив на Pi недоступен</string>
@@ -44,14 +14,43 @@
     <string name="status_reason_foreign">По адресу Pi ответил другой архив</string>
     <string name="status_reason_unreachable">Pi не ответил: телефон не дома или Pi выключен</string>
     <string name="status_sync_now">Отправить сейчас</string>
-    <string name="status_battery_title">Ограничение батареи</string>
-    <string name="status_battery_text">Система может не давать приложению работать ночью. Снимите ограничение для этого приложения.</string>
-    <string name="status_battery_open">Открыть настройки батареи</string>
+    <string name="status_pick">Выбрать фото</string>
     <string name="status_battery_hint">На Xiaomi включите для приложения автозапуск. На Samsung добавьте его в список «Никогда не переходящие в спящий режим» и уберите из «спящих». На OnePlus откройте сведения о приложении, раздел о расходе заряда, и разрешите автозапуск и работу в фоне.</string>
     <string name="status_new_folders_title">Новые папки</string>
     <string name="status_new_folders_text">В этих папках появились фото, но они пока не отправляются:</string>
     <string name="status_choose_folders">Выбрать папки</string>
-    <string name="status_open_settings">Настройки</string>
+
+    <!-- Главная карточка -->
+    <string name="status_pending_title">Ждут отправки</string>
+    <string name="status_pending_unknown">…</string>
+    <plurals name="status_pending_summary">
+        <item quantity="one">%d фото и видео · %s</item>
+        <item quantity="few">%d фото и видео · %s</item>
+        <item quantity="many">%d фото и видео · %s</item>
+        <item quantity="other">%d фото и видео · %s</item>
+    </plurals>
+    <string name="status_mode_auto">Режим: Авто · Drive через %1$d дн.</string>
+    <string name="status_mode_pi">Режим: только Pi</string>
+    <string name="status_mode_drive">Режим: только Drive</string>
+
+    <!-- Последняя отправка -->
+    <string name="status_next">Следующая — ночью, на Wi-Fi.</string>
+
+    <!-- Статистика -->
+    <string name="status_stats_title">Статистика</string>
+    <string name="status_stat_on_pi">на Pi</string>
+    <string name="status_stat_via_drive">через Drive</string>
+    <string name="status_stat_last_week">за 7 дней</string>
+    <string name="status_stat_failed">с ошибкой в последний раз</string>
+    <plurals name="status_excluded_count">
+        <item quantity="one">Не отправлять: %d файл</item>
+        <item quantity="few">Не отправлять: %d файла</item>
+        <item quantity="many">Не отправлять: %d файлов</item>
+        <item quantity="other">Не отправлять: %d файлов</item>
+    </plurals>
+
+    <!-- Предупреждения -->
+    <string name="status_battery_warning">Система может усыплять приложение ночью. Снять ограничение</string>
 
     <!-- Экран папок -->
     <string name="folders_title">Папки</string>

@@ -81,11 +81,12 @@ fun AppRoot(
         Screen.STATUS -> StatusScreen(
             status = status,
             running = running,
+            overview = library?.overview,
+            settings = settings,
             batteryUnrestricted = batteryUnrestricted,
             newFolders = newFolders,
             onSyncNow = viewModel::startSync,
-            onOpenFolders = { viewModel.open(Screen.FOLDERS) },
-            onOpenSettings = { viewModel.open(Screen.SETTINGS) },
+            onOpen = { viewModel.open(it) },
             onOpenBatterySettings = onOpenBatterySettings,
         )
 
