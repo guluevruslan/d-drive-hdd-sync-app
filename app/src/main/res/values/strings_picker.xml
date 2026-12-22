@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Экран «Выбор фото» -->
+    <string name="picker_title">Выбор фото</string>
+    <string name="picker_back">Назад</string>
+    <string name="picker_tab_pending">Ждут · %1$d</string>
+    <string name="picker_tab_excluded">Не отправлять · %1$d</string>
+    <string name="picker_tab_all">Все</string>
+    <string name="picker_all_folders">Все папки</string>
+    <string name="picker_empty">Здесь пусто</string>
+    <string name="picker_today">Сегодня</string>
+    <string name="picker_yesterday">Вчера</string>
+    <string name="picker_date_pattern">d MMMM yyyy</string>
+    <string name="picker_selected_count">Выбрано: %1$d</string>
+    <string name="picker_clear_selection">Снять выбор</string>
+    <string name="picker_action_exclude">Не отправлять</string>
+    <string name="picker_action_include">Вернуть в очередь</string>
+    <string name="picker_action_send">Отправить</string>
+    <string name="picker_snack_sending">Отправка началась</string>
+    <string name="picker_snack_excluded">Ночью эти файлы будут пропущены</string>
+    <string name="picker_snack_included">Файлы снова в очереди</string>
+    <string name="picker_state_sent">отправлен</string>
+    <string name="picker_state_excluded">не отправлять</string>
+    <string name="picker_state_pending">ждёт отправки</string>
+    <string name="picker_state_other">не в очереди</string>
+    <string name="picker_tile_desc">%1$s, %2$s</string>
+</resources>

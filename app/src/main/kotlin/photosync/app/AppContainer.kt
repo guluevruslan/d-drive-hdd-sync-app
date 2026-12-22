@@ -6,6 +6,7 @@ import okhttp3.OkHttpClient
 import photosync.app.data.RoomSyncStore
 import photosync.app.data.SyncDatabase
 import photosync.app.media.MediaStoreSource
+import photosync.app.media.MediaStoreThumbnails
 import photosync.app.settings.KeystoreTokenCipher
 import photosync.app.settings.SettingsStore
 import photosync.app.settings.settingsDataStore
@@ -22,6 +23,7 @@ class AppContainer(context: Context) {
     val statusStore by lazy { SyncStatusStore(this.context.statusDataStore) }
     val database by lazy { SyncDatabase.create(this.context) }
     val mediaSource by lazy { MediaStoreSource(this.context) }
+    val thumbnails by lazy { MediaStoreThumbnails(this.context) }
     val httpClient by lazy { OkHttpClient() }
 
     val scheduler by lazy { SyncScheduler(WorkManager.getInstance(this.context)) }
