@@ -20,6 +20,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -27,6 +28,7 @@ import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import kotlinx.coroutines.launch
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import org.junit.Assert.assertEquals
@@ -774,6 +776,37 @@ class MainViewModelTest {
 
         assertTrue(store.records.isEmpty())
         assertEquals(0, syncCalls)
+    }
+
+    @Test
+    fun `is refreshing is true while library loads and false after`() = vmTest {
+        val vm = viewModel()
+        advanceUntilIdle()
+        assertFalse(vm.isRefreshing.value)
+
+        vm.refreshLibrary()
+        assertTrue("индикатор виден до завершения загрузки", vm.isRefreshing.value)
+
+        advanceUntilIdle()
+        assertFalse(vm.isRefreshing.value)
+    }
+
+    @Test
+    fun `two simultaneous refreshes keep refreshing until both finish`() = vmTest {
+        val vm = viewModel()
+        advanceUntilIdle()
+        val values = mutableListOf<Boolean>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            vm.isRefreshing.toList(values)
+        }
+
+        vm.refreshLibrary()
+        vm.refreshLibrary()
+        assertTrue(vm.isRefreshing.value)
+
+        advanceUntilIdle()
+        assertFalse(vm.isRefreshing.value)
+        assertEquals(listOf(false, true, false), values)
     }
 
     @Test

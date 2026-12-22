@@ -37,6 +37,7 @@ fun AppRoot(
     val folders by viewModel.folders.collectAsState()
     val newFolders by viewModel.newFolders.collectAsState()
     val library by viewModel.library.collectAsState()
+    val refreshing by viewModel.isRefreshing.collectAsState()
 
     if (access != MediaAccess.FULL) {
         SetupScreen(
@@ -85,7 +86,9 @@ fun AppRoot(
             settings = settings,
             batteryUnrestricted = batteryUnrestricted,
             newFolders = newFolders,
+            refreshing = refreshing,
             onSyncNow = viewModel::startSync,
+            onRefresh = viewModel::refreshLibrary,
             onOpen = { viewModel.open(it) },
         )
 
@@ -93,6 +96,8 @@ fun AppRoot(
             library = library,
             thumbnails = thumbnails,
             path = path,
+            refreshing = refreshing,
+            onRefresh = viewModel::refreshLibrary,
             onBack = { viewModel.back() },
             onSend = viewModel::sendSelected,
             onExclude = viewModel::excludeSelected,

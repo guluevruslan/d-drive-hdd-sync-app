@@ -21,11 +21,13 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -59,6 +61,7 @@ private val WarnContent = Color(0xFF6B4100)
  * Главный экран: ждут отправки, режим, последняя отправка, статистика и предупреждения.
  * Всё состояние приходит параметрами, здесь нет ни ViewModel, ни навигации.
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun StatusScreen(
     status: SyncStatus?,
@@ -67,7 +70,9 @@ fun StatusScreen(
     settings: AppSettings?,
     batteryUnrestricted: Boolean,
     newFolders: List<String>,
+    refreshing: Boolean,
     onSyncNow: () -> Unit,
+    onRefresh: () -> Unit,
     onOpen: (Screen) -> Unit,
 ) {
     Scaffold(
@@ -99,77 +104,84 @@ fun StatusScreen(
             )
         },
     ) { innerPadding ->
-        Column(
+        PullToRefreshBox(
+            isRefreshing = refreshing,
+            onRefresh = onRefresh,
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding)
-                .verticalScroll(rememberScrollState())
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+                .padding(innerPadding),
         ) {
-            PendingCard(
-                overview = overview,
-                settings = settings,
-                running = running,
-                onSyncNow = onSyncNow,
-                onOpen = onOpen,
-            )
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                PendingCard(
+                    overview = overview,
+                    settings = settings,
+                    running = running,
+                    onSyncNow = onSyncNow,
+                    onOpen = onOpen,
+                )
 
-            LastRunCard(status = status)
+                LastRunCard(status = status)
 
-            StatsCard(
-                overview = overview,
-                status = status,
-                onOpen = onOpen,
-            )
+                StatsCard(
+                    overview = overview,
+                    status = status,
+                    onOpen = onOpen,
+                )
 
-            if (!batteryUnrestricted) {
-                WarningCard(
-                    onClick = { onOpen(Screen.ACCESS) },
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                if (!batteryUnrestricted) {
+                    WarningCard(
+                        onClick = { onOpen(Screen.ACCESS) },
                     ) {
-                        Text(
-                            text = stringResource(R.string.status_battery_warning),
-                            style = MaterialTheme.typography.bodyMedium,
-                            modifier = Modifier.weight(1f),
-                        )
-                        Icon(
-                            painter = painterResource(R.drawable.ic_chevron),
-                            contentDescription = null,
-                            tint = WarnContent,
-                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            Text(
+                                text = stringResource(R.string.status_battery_warning),
+                                style = MaterialTheme.typography.bodyMedium,
+                                modifier = Modifier.weight(1f),
+                            )
+                            Icon(
+                                painter = painterResource(R.drawable.ic_chevron),
+                                contentDescription = null,
+                                tint = WarnContent,
+                            )
+                        }
                     }
                 }
-            }
 
-            if (newFolders.isNotEmpty()) {
-                WarningCard {
-                    Column(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        Text(
-                            text = stringResource(R.string.status_new_folders_title),
-                            style = MaterialTheme.typography.titleMedium,
-                        )
-                        Text(
-                            text = stringResource(R.string.status_new_folders_text),
-                            style = MaterialTheme.typography.bodyMedium,
-                        )
-                        newFolders.forEach { path ->
-                            Text(text = path, style = MaterialTheme.typography.bodyMedium)
-                        }
-                        Button(
-                            onClick = { onOpen(Screen.FOLDERS) },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(48.dp),
+                if (newFolders.isNotEmpty()) {
+                    WarningCard {
+                        Column(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
-                            Text(stringResource(R.string.status_choose_folders))
+                            Text(
+                                text = stringResource(R.string.status_new_folders_title),
+                                style = MaterialTheme.typography.titleMedium,
+                            )
+                            Text(
+                                text = stringResource(R.string.status_new_folders_text),
+                                style = MaterialTheme.typography.bodyMedium,
+                            )
+                            newFolders.forEach { path ->
+                                Text(text = path, style = MaterialTheme.typography.bodyMedium)
+                            }
+                            Button(
+                                onClick = { onOpen(Screen.FOLDERS) },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(48.dp),
+                            ) {
+                                Text(stringResource(R.string.status_choose_folders))
+                            }
                         }
                     }
                 }

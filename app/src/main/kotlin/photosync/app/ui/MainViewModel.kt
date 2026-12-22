@@ -114,6 +114,10 @@ class MainViewModel(
     private val _library = MutableStateFlow<Library?>(null)
     val library: StateFlow<Library?> = _library.asStateFlow()
 
+    private val _isRefreshing = MutableStateFlow(false)
+    val isRefreshing: StateFlow<Boolean> = _isRefreshing.asStateFlow()
+    private var activeRefreshes = 0
+
     private val markMutex = Mutex()
 
     val newFolders: StateFlow<List<String>> = combine(_folders, settings) { found, s ->
@@ -304,36 +308,43 @@ class MainViewModel(
      */
     fun refreshLibrary() {
         viewModelScope.launch {
-            val settings = settingsStore.settings.first()
-            val syncSettings = settings.toSyncSettings()
-                ?: SyncSettings(
-                    settings.target,
-                    settings.driveAfterDays,
-                    settings.folders,
-                    Long.MAX_VALUE,
-                )
-            val loaded = try {
-                withContext(io) {
-                    val items = source.list()
-                    val records = store().all()
-                    val recordById = records.associateBy { it.mediaId }
-                    val libraryItems = items
-                        .map { LibraryItem(it, SyncPlanner.state(it, recordById[it.id], syncSettings)) }
-                        .sortedWith(
-                            compareByDescending<LibraryItem> { it.item.bestTimeMillis }
-                                .thenByDescending { it.item.id },
-                        )
-                    Library(
-                        libraryItems,
-                        SyncPlanner.overview(items, records, syncSettings, clock.millis()),
+            activeRefreshes++
+            _isRefreshing.value = true
+            try {
+                val settings = settingsStore.settings.first()
+                val syncSettings = settings.toSyncSettings()
+                    ?: SyncSettings(
+                        settings.target,
+                        settings.driveAfterDays,
+                        settings.folders,
+                        Long.MAX_VALUE,
                     )
+                val loaded = try {
+                    withContext(io) {
+                        val items = source.list()
+                        val records = store().all()
+                        val recordById = records.associateBy { it.mediaId }
+                        val libraryItems = items
+                            .map { LibraryItem(it, SyncPlanner.state(it, recordById[it.id], syncSettings)) }
+                            .sortedWith(
+                                compareByDescending<LibraryItem> { it.item.bestTimeMillis }
+                                    .thenByDescending { it.item.id },
+                            )
+                        Library(
+                            libraryItems,
+                            SyncPlanner.overview(items, records, syncSettings, clock.millis()),
+                        )
+                    }
+                } catch (_: SecurityException) {
+                    Library(emptyList(), Overview(0, 0, 0, 0, 0, 0))
+                } catch (_: IOException) {
+                    Library(emptyList(), Overview(0, 0, 0, 0, 0, 0))
                 }
-            } catch (_: SecurityException) {
-                Library(emptyList(), Overview(0, 0, 0, 0, 0, 0))
-            } catch (_: IOException) {
-                Library(emptyList(), Overview(0, 0, 0, 0, 0, 0))
+                _library.value = loaded
+            } finally {
+                activeRefreshes--
+                _isRefreshing.value = activeRefreshes > 0
             }
-            _library.value = loaded
         }
     }
 

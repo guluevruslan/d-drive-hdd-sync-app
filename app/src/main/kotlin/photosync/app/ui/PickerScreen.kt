@@ -23,8 +23,10 @@ import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items as lazyColumnItems
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -41,6 +43,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -81,6 +84,8 @@ fun PickerScreen(
     library: Library?,
     thumbnails: ThumbnailLoader,
     path: List<Crumb>,
+    refreshing: Boolean,
+    onRefresh: () -> Unit,
     onBack: () -> Unit,
     onSend: (Set<Long>) -> Unit,
     onExclude: (Set<Long>) -> Unit,
@@ -145,11 +150,19 @@ fun PickerScreen(
                 .padding(innerPadding),
         ) {
             if (library == null) {
-                Box(
+                PullToRefreshBox(
+                    isRefreshing = refreshing,
+                    onRefresh = onRefresh,
                     modifier = Modifier.fillMaxSize(),
-                    contentAlignment = Alignment.Center,
                 ) {
-                    CircularProgressIndicator()
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .verticalScroll(rememberScrollState()),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        CircularProgressIndicator()
+                    }
                 }
                 return@Column
             }
@@ -174,28 +187,36 @@ fun PickerScreen(
             )
 
             val filtered = filterItems(items, tab, folder)
-            if (filtered.isEmpty()) {
-                Box(
-                    modifier = Modifier.fillMaxSize(),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        text = stringResource(R.string.picker_empty),
-                        style = MaterialTheme.typography.bodyLarge,
+            PullToRefreshBox(
+                isRefreshing = refreshing,
+                onRefresh = onRefresh,
+                modifier = Modifier.fillMaxSize(),
+            ) {
+                if (filtered.isEmpty()) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .verticalScroll(rememberScrollState()),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            text = stringResource(R.string.picker_empty),
+                            style = MaterialTheme.typography.bodyLarge,
+                        )
+                    }
+                } else {
+                    PickerGrid(
+                        items = filtered,
+                        selection = selection,
+                        thumbnails = thumbnails,
+                        onToggle = { item ->
+                            if (selectable(item)) {
+                                val id = item.item.id
+                                selection = if (id in selection) selection - id else selection + id
+                            }
+                        },
                     )
                 }
-            } else {
-                PickerGrid(
-                    items = filtered,
-                    selection = selection,
-                    thumbnails = thumbnails,
-                    onToggle = { item ->
-                        if (selectable(item)) {
-                            val id = item.item.id
-                            selection = if (id in selection) selection - id else selection + id
-                        }
-                    },
-                )
             }
         }
     }
