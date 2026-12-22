@@ -5,13 +5,102 @@
     android:viewportWidth="108"
     android:viewportHeight="108">
 
-    <!-- Облако: три круга и прямоугольник с закруглённым низом -->
-    <path
-        android:fillColor="#FFFFFF"
-        android:pathData="M40,66 m-12,0 a12,12 0 1,0 24,0 a12,12 0 1,0 -24,0 M58,54 m-16,0 a16,16 0 1,0 32,0 a16,16 0 1,0 -32,0 M74,66 m-12,0 a12,12 0 1,0 24,0 a12,12 0 1,0 -24,0 M34,62 h48 v4 a14,14 0 0 1 -14,14 h-20 a14,14 0 0 1 -14,-14 z" />
+    <group
+        android:pivotX="54"
+        android:pivotY="54"
+        android:scaleX="0.8"
+        android:scaleY="0.8">
 
-    <!-- Стрелка вверх, цветом фона -->
-    <path
-        android:fillColor="#4A90D9"
-        android:pathData="M57,42 L68,56 H61 V68 H53 V56 H46 Z" />
+        <!-- Уши -->
+        <path
+            android:fillColor="#D98A43"
+            android:pathData="M27,37 a8,8 0 1,0 16,0 a8,8 0 1,0 -16,0 Z" />
+        <path
+            android:fillColor="#F4A9A8"
+            android:pathData="M30.5,37 a4.5,4.5 0 1,0 9,0 a4.5,4.5 0 1,0 -9,0 Z" />
+        <path
+            android:fillColor="#D98A43"
+            android:pathData="M65,37 a8,8 0 1,0 16,0 a8,8 0 1,0 -16,0 Z" />
+        <path
+            android:fillColor="#F4A9A8"
+            android:pathData="M68.5,37 a4.5,4.5 0 1,0 9,0 a4.5,4.5 0 1,0 -9,0 Z" />
+
+        <!-- Голова -->
+        <path
+            android:fillColor="#D98A43"
+            android:pathData="M25,60 a29,26 0 1,0 58,0 a29,26 0 1,0 -58,0 Z" />
+
+        <!-- Щёки -->
+        <path
+            android:fillColor="#F2B872"
+            android:pathData="M20,64 a13,12 0 1,0 26,0 a13,12 0 1,0 -26,0 Z" />
+        <path
+            android:fillColor="#F2B872"
+            android:pathData="M62,64 a13,12 0 1,0 26,0 a13,12 0 1,0 -26,0 Z" />
+
+        <!-- Морда -->
+        <path
+            android:fillColor="#FBE3C4"
+            android:pathData="M39,70 a15,14 0 1,0 30,0 a15,14 0 1,0 -30,0 Z" />
+
+        <!-- Глаза -->
+        <path
+            android:fillColor="#222"
+            android:pathData="M41.4,50 a3.6,3.6 0 1,0 7.2,0 a3.6,3.6 0 1,0 -7.2,0 Z" />
+        <path
+            android:fillColor="#fff"
+            android:pathData="M45,48.8 a1.2,1.2 0 1,0 2.4,0 a1.2,1.2 0 1,0 -2.4,0 Z" />
+        <path
+            android:fillColor="#222"
+            android:pathData="M59.4,50 a3.6,3.6 0 1,0 7.2,0 a3.6,3.6 0 1,0 -7.2,0 Z" />
+        <path
+            android:fillColor="#fff"
+            android:pathData="M63,48.8 a1.2,1.2 0 1,0 2.4,0 a1.2,1.2 0 1,0 -2.4,0 Z" />
+
+        <!-- Нос -->
+        <path
+            android:fillColor="#E57373"
+            android:pathData="M51,57 a3,2.2 0 1,0 6,0 a3,2.2 0 1,0 -6,0 Z" />
+
+        <!-- Фото -->
+        <group
+            android:rotation="-10"
+            android:pivotX="54"
+            android:pivotY="72">
+            <path
+                android:fillColor="#fff"
+                android:strokeColor="#ccc"
+                android:strokeWidth="0.6"
+                android:pathData="M44.5,62 H63.5 a1.5,1.5 0 0 1 1.5,1.5 V80.5 a1.5,1.5 0 0 1 -1.5,1.5 H44.5 a1.5,1.5 0 0 1 -1.5,-1.5 V63.5 a1.5,1.5 0 0 1 1.5,-1.5 Z" />
+            <path
+                android:fillColor="#81D4FA"
+                android:pathData="M45.5,64.5 H62.5 V76.5 H45.5 Z" />
+            <path
+                android:fillColor="#66BB6A"
+                android:pathData="M45.5 76.5 L51 70 L55 74 L58 71 L62.5 76.5 Z" />
+            <path
+                android:fillColor="#FFEB3B"
+                android:pathData="M57.2,67.5 a1.8,1.8 0 1,0 3.6,0 a1.8,1.8 0 1,0 -3.6,0 Z" />
+        </group>
+
+        <!-- Лапки -->
+        <path
+            android:fillColor="#fff"
+            android:strokeColor="#ddd"
+            android:strokeWidth="0.4"
+            android:pathData="M51.2,59.5 H53.2 a0.6,0.6 0 0 1 0.6,0.6 V63.4 a0.6,0.6 0 0 1 -0.6,0.6 H51.2 a0.6,0.6 0 0 1 -0.6,-0.6 V60.1 a0.6,0.6 0 0 1 0.6,-0.6 Z" />
+        <path
+            android:fillColor="#fff"
+            android:strokeColor="#ddd"
+            android:strokeWidth="0.4"
+            android:pathData="M54.8,59.5 H56.8 a0.6,0.6 0 0 1 0.6,0.6 V63.4 a0.6,0.6 0 0 1 -0.6,0.6 H54.8 a0.6,0.6 0 0 1 -0.6,-0.6 V60.1 a0.6,0.6 0 0 1 0.6,-0.6 Z" />
+
+        <!-- Задние лапки -->
+        <path
+            android:fillColor="#D98A43"
+            android:pathData="M38,79 a5,3.6 0 1,0 10,0 a5,3.6 0 1,0 -10,0 Z" />
+        <path
+            android:fillColor="#D98A43"
+            android:pathData="M60,79 a5,3.6 0 1,0 10,0 a5,3.6 0 1,0 -10,0 Z" />
+    </group>
 </vector>
