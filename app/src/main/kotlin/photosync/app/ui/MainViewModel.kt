@@ -15,10 +15,14 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import okhttp3.HttpUrl
 import photosync.app.media.MediaFolder
@@ -30,13 +34,25 @@ import photosync.app.setup.SetupFlow
 import photosync.app.setup.SetupState
 import photosync.app.sync.SyncStatus
 import photosync.app.sync.SyncStatusStore
+import photosync.core.ItemState
+import photosync.core.Mark
+import photosync.core.MediaItem
 import photosync.core.MediaSource
+import photosync.core.Overview
 import photosync.core.PiConfig
 import photosync.core.ProbeResult
+import photosync.core.SyncPlanner
 import photosync.core.SyncSettings
+import photosync.core.SyncStore
 
 /** Экраны приложения. */
 enum class Screen { SETUP, STATUS, FOLDERS, SETTINGS }
+
+/** Файл библиотеки и его состояние. */
+data class LibraryItem(val item: MediaItem, val state: ItemState)
+
+/** Библиотека файлов и сводка по ней. */
+data class Library(val items: List<LibraryItem>, val overview: Overview)
 
 /**
  * Состояние и действия всех экранов. Без Context и Android-классов, кроме [ViewModel]:
@@ -46,6 +62,7 @@ class MainViewModel(
     private val settingsStore: SettingsStore,
     statusStore: SyncStatusStore,
     private val source: MediaSource,
+    private val store: () -> SyncStore,
     running: Flow<Boolean>,
     private val scheduleNightly: (Boolean) -> Unit,
     private val syncNow: () -> Unit,
@@ -74,6 +91,11 @@ class MainViewModel(
     private val _folders = MutableStateFlow<List<MediaFolder>?>(null)
     val folders: StateFlow<List<MediaFolder>?> = _folders.asStateFlow()
 
+    private val _library = MutableStateFlow<Library?>(null)
+    val library: StateFlow<Library?> = _library.asStateFlow()
+
+    private val markMutex = Mutex()
+
     val newFolders: StateFlow<List<String>> = combine(_folders, settings) { found, s ->
         val known = s?.knownFolders
         if (found == null || s == null || known == null) {
@@ -94,6 +116,12 @@ class MainViewModel(
             }
         }
         startFlow()
+        viewModelScope.launch {
+            status.filterNotNull()
+                .map { it.finishedAtMillis }
+                .distinctUntilChanged()
+                .collect { refreshLibrary() }
+        }
     }
 
     private fun newFlowScope(): CoroutineScope = CoroutineScope(
@@ -238,6 +266,82 @@ class MainViewModel(
             settingsStore.update { s ->
                 if (s.knownFolders == null) s.copy(knownFolders = paths) else s
             }
+            refreshLibrary()
+        }
+    }
+
+    /**
+     * Перечитывает файлы и записи и обновляет [library]. Нет доступа или ошибка чтения —
+     * пустая библиотека.
+     */
+    fun refreshLibrary() {
+        viewModelScope.launch {
+            val settings = settingsStore.settings.first()
+            val syncSettings = settings.toSyncSettings()
+                ?: SyncSettings(
+                    settings.target,
+                    settings.driveAfterDays,
+                    settings.folders,
+                    Long.MAX_VALUE,
+                )
+            val loaded = try {
+                withContext(io) {
+                    val items = source.list()
+                    val records = store().all()
+                    val recordById = records.associateBy { it.mediaId }
+                    val libraryItems = items
+                        .map { LibraryItem(it, SyncPlanner.state(it, recordById[it.id], syncSettings)) }
+                        .sortedWith(
+                            compareByDescending<LibraryItem> { it.item.bestTimeMillis }
+                                .thenByDescending { it.item.id },
+                        )
+                    Library(
+                        libraryItems,
+                        SyncPlanner.overview(items, records, syncSettings, clock.millis()),
+                    )
+                }
+            } catch (_: SecurityException) {
+                Library(emptyList(), Overview(0, 0, 0, 0, 0, 0))
+            } catch (_: IOException) {
+                Library(emptyList(), Overview(0, 0, 0, 0, 0, 0))
+            }
+            _library.value = loaded
+        }
+    }
+
+    fun sendSelected(ids: Set<Long>) {
+        applyMark(ids, Mark.SEND) { syncNow() }
+    }
+
+    fun excludeSelected(ids: Set<Long>) {
+        applyMark(ids, Mark.EXCLUDE)
+    }
+
+    fun includeSelected(ids: Set<Long>) {
+        applyMark(ids, Mark.INCLUDE)
+    }
+
+    /** Пометки идут по очереди через [markMutex]; ошибка доступа молча ничего не меняет. */
+    private fun applyMark(ids: Set<Long>, mark: Mark, afterWrite: () -> Unit = {}) {
+        if (ids.isEmpty()) return
+        viewModelScope.launch {
+            try {
+                markMutex.withLock {
+                    withContext(io) {
+                        val items = source.list()
+                        val records = store().all()
+                        val changed = SyncPlanner.mark(items, records, ids, mark, clock.millis())
+                        val target = store()
+                        for (record in changed) target.put(record)
+                    }
+                }
+            } catch (_: SecurityException) {
+                return@launch
+            } catch (_: IOException) {
+                return@launch
+            }
+            refreshLibrary()
+            afterWrite()
         }
     }
 

@@ -44,11 +44,15 @@ import photosync.app.sync.SyncStatus
 import photosync.app.sync.SyncStatusStore
 import photosync.app.setup.SetupError
 import photosync.app.setup.SetupState
+import photosync.core.ItemState
 import photosync.core.MediaItem
 import photosync.core.MediaSource
+import photosync.core.Overview
 import photosync.core.PiConfig
 import photosync.core.ProbeResult
+import photosync.core.SyncRecord
 import photosync.core.SyncSettings
+import photosync.core.SyncStore
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class MainViewModelTest {
@@ -81,6 +85,18 @@ class MainViewModelTest {
         override fun open(item: MediaItem): InputStream = error("не используется")
     }
 
+    private class FakeStore : SyncStore {
+        val records = HashMap<Long, SyncRecord>()
+        override fun all(): List<SyncRecord> = records.values.toList()
+        override fun put(record: SyncRecord) {
+            records[record.mediaId] = record
+        }
+
+        override fun delete(mediaId: Long) {
+            records.remove(mediaId)
+        }
+    }
+
     private lateinit var settingsFile: File
     private lateinit var statusFile: File
     private lateinit var dataStoreScope: CoroutineScope
@@ -88,6 +104,7 @@ class MainViewModelTest {
     private lateinit var statusStore: SyncStatusStore
     private lateinit var clock: MutableClock
     private lateinit var source: FakeSource
+    private lateinit var store: FakeStore
     private lateinit var running: MutableStateFlow<Boolean>
     private lateinit var scheduleCalls: MutableList<Boolean>
     private var syncCalls = 0
@@ -112,6 +129,7 @@ class MainViewModelTest {
             )
             statusStore = SyncStatusStore(createDataStore(statusFile))
             source = FakeSource()
+            store = FakeStore()
             running = MutableStateFlow(false)
             scheduleCalls = mutableListOf()
             syncCalls = 0
@@ -141,6 +159,7 @@ class MainViewModelTest {
             settingsStore = settingsStore,
             statusStore = statusStore,
             source = source,
+            store = { store },
             running = running,
             scheduleNightly = { scheduleCalls += it },
             syncNow = { syncCalls++ },
@@ -576,5 +595,150 @@ class MainViewModelTest {
         assertEquals(42L, loaded!!.finishedAtMillis)
         assertEquals(RunResult.OK, loaded.result)
         assertEquals(2, loaded.sentToPi)
+    }
+
+    // --- Библиотека ---
+
+    @Test
+    fun `library states sorting and overview`() = vmTest {
+        settingsStore.update { it.copy(startFromMillis = 0L, folders = setOf(CAMERA_FOLDER)) }
+        advanceUntilIdle()
+        source.provider = {
+            listOf(
+                item(1, CAMERA_FOLDER).copy(takenMillis = 300L, modifiedMillis = 10L),
+                item(2, CAMERA_FOLDER).copy(takenMillis = 500L, modifiedMillis = 10L, size = 200L),
+                item(3, CAMERA_FOLDER).copy(modifiedMillis = 10L),
+                item(4, "DCIM/Other/").copy(modifiedMillis = 10L),
+            )
+        }
+        store.put(
+            SyncRecord(
+                mediaId = 1,
+                size = 100,
+                modifiedMillis = 10,
+                firstSeenMillis = 1,
+                sha256 = "a".repeat(64),
+                piUploaded = true,
+                driveUploaded = false,
+                uploadedAtMillis = CLOCK_MILLIS - 1000,
+            ),
+        )
+        store.put(
+            SyncRecord(
+                mediaId = 3,
+                size = 100,
+                modifiedMillis = 10,
+                firstSeenMillis = 1,
+                sha256 = null,
+                piUploaded = false,
+                driveUploaded = false,
+                excluded = true,
+            ),
+        )
+        val vm = viewModel()
+        advanceUntilIdle()
+
+        vm.refreshLibrary()
+        advanceUntilIdle()
+
+        val lib = vm.library.value
+        assertNotNull(lib)
+        assertEquals(listOf(2L, 1L, 4L, 3L), lib!!.items.map { it.item.id })
+        assertEquals(
+            listOf(ItemState.PENDING, ItemState.SENT, ItemState.OTHER, ItemState.EXCLUDED),
+            lib.items.map { it.state },
+        )
+        assertEquals(Overview(1, 200L, 1, 0, 1, 1), lib.overview)
+    }
+
+    @Test
+    fun `send selected marks forced and calls syncNow once`() = vmTest {
+        settingsStore.update { it.copy(startFromMillis = 0L) }
+        advanceUntilIdle()
+        source.provider = { listOf(item(1, CAMERA_FOLDER)) }
+        store.put(
+            SyncRecord(
+                mediaId = 1,
+                size = 100,
+                modifiedMillis = 1,
+                firstSeenMillis = 1,
+                sha256 = null,
+                piUploaded = false,
+                driveUploaded = false,
+                excluded = true,
+            ),
+        )
+        val vm = viewModel()
+        advanceUntilIdle()
+
+        vm.sendSelected(setOf(1L))
+        advanceUntilIdle()
+
+        val record = store.records[1L]
+        assertNotNull(record)
+        assertTrue(record!!.forced)
+        assertFalse(record.excluded)
+        assertEquals(1, syncCalls)
+    }
+
+    @Test
+    fun `exclude and include selected toggle excluded`() = vmTest {
+        settingsStore.update { it.copy(startFromMillis = 0L) }
+        advanceUntilIdle()
+        source.provider = { listOf(item(1, CAMERA_FOLDER)) }
+        val vm = viewModel()
+        advanceUntilIdle()
+
+        vm.excludeSelected(setOf(1L))
+        advanceUntilIdle()
+        assertTrue(store.records[1L]!!.excluded)
+        assertFalse(store.records[1L]!!.forced)
+
+        vm.includeSelected(setOf(1L))
+        advanceUntilIdle()
+        assertFalse(store.records[1L]!!.excluded)
+        assertEquals(0, syncCalls)
+    }
+
+    @Test
+    fun `empty selected ids do nothing`() = vmTest {
+        source.provider = { listOf(item(1, CAMERA_FOLDER)) }
+        val vm = viewModel()
+        advanceUntilIdle()
+
+        vm.sendSelected(emptySet())
+        vm.excludeSelected(emptySet())
+        vm.includeSelected(emptySet())
+        advanceUntilIdle()
+
+        assertTrue(store.records.isEmpty())
+        assertEquals(0, syncCalls)
+    }
+
+    @Test
+    fun `security error gives empty library`() = vmTest {
+        source.provider = { throw SecurityException("permission") }
+        val vm = viewModel()
+        advanceUntilIdle()
+
+        vm.refreshLibrary()
+        advanceUntilIdle()
+
+        assertEquals(Library(emptyList(), Overview(0, 0, 0, 0, 0, 0)), vm.library.value)
+    }
+
+    @Test
+    fun `new status with different finished time reloads library`() = vmTest {
+        statusStore.save(SyncStatus(finishedAtMillis = 1L, result = RunResult.OK))
+        advanceUntilIdle()
+        source.provider = { listOf(item(1, CAMERA_FOLDER)) }
+        val vm = viewModel()
+        advanceUntilIdle()
+        assertEquals(listOf(1L), vm.library.value?.items?.map { it.item.id })
+
+        source.provider = { listOf(item(2, CAMERA_FOLDER)) }
+        statusStore.save(SyncStatus(finishedAtMillis = 2L, result = RunResult.OK))
+        advanceUntilIdle()
+        assertEquals(listOf(2L), vm.library.value?.items?.map { it.item.id })
     }
 }

@@ -30,6 +30,7 @@ import com.google.mlkit.vision.codescanner.GmsBarcodeScanning
 import java.time.Clock
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
+import photosync.app.data.RoomSyncStore
 import photosync.app.media.MediaAccess
 import photosync.app.media.mediaAccess
 import photosync.app.setup.checkTokenWith
@@ -49,6 +50,7 @@ class MainActivity : ComponentActivity() {
                     settingsStore = container.settingsStore,
                     statusStore = container.statusStore,
                     source = container.mediaSource,
+                    store = { RoomSyncStore(container.database.recordDao()) },
                     running = container.scheduler.running,
                     scheduleNightly = container.scheduler::scheduleNightly,
                     syncNow = container.scheduler::syncNow,
