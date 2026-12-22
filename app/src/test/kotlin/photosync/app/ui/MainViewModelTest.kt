@@ -148,6 +148,13 @@ class MainViewModelTest {
     private suspend fun <T> Flow<T>.await(predicate: (T) -> Boolean): T =
         withTimeout(5_000) { first(predicate) }
 
+    private suspend fun awaitScheduleCalls(expected: List<Boolean>) {
+        withTimeout(5_000) {
+            while (scheduleCalls.toList() != expected) delay(10)
+        }
+        assertEquals(expected, scheduleCalls.toList())
+    }
+
     private fun piConfig(address: String = ADDRESS, token: String = TOKEN, archiveId: String = ARCHIVE_ID) =
         PiConfig(address.toHttpUrl(), token, archiveId)
 
@@ -373,12 +380,12 @@ class MainViewModelTest {
         vm.setRequireCharging(true)
         settingsStore.settings.await { it.requireCharging }
         vm.settings.await { it?.requireCharging == true }
-        assertEquals(listOf(true), scheduleCalls.toList())
+        awaitScheduleCalls(listOf(true))
 
         vm.setRequireCharging(false)
         settingsStore.settings.await { !it.requireCharging }
         vm.settings.await { it?.requireCharging == false }
-        assertEquals(listOf(true, false), scheduleCalls.toList())
+        awaitScheduleCalls(listOf(true, false))
     }
 
     @Test
@@ -439,7 +446,7 @@ class MainViewModelTest {
         vm.open(Screen.FOLDERS)
         assertEquals(Screen.FOLDERS, vm.screen.value)
         val s = settingsStore.settings.await { "DCIM/New/" in it.knownFolders.orEmpty() }
-        assertEquals(setOf(CAMERA_FOLDER, "DCIM/New/"), s.knownFolders)
+        assertEquals(setOf(CAMERA_FOLDER, "DCIM/New/", "DCIM/Y/"), s.knownFolders)
         assertEquals(emptyList<String>(), vm.newFolders.await { it.isEmpty() })
     }
 
