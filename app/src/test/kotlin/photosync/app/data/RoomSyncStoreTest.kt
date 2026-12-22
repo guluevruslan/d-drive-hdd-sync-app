@@ -1,5 +1,6 @@
 package photosync.app.data
 
+import android.database.sqlite.SQLiteDatabase
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -44,7 +45,13 @@ class RoomSyncStoreTest {
         sha256: String? = "abc123",
         piUploaded: Boolean = false,
         driveUploaded: Boolean = false,
-    ) = SyncRecord(mediaId, size, modifiedMillis, firstSeenMillis, sha256, piUploaded, driveUploaded)
+        excluded: Boolean = false,
+        forced: Boolean = false,
+        uploadedAtMillis: Long? = null,
+    ) = SyncRecord(
+        mediaId, size, modifiedMillis, firstSeenMillis, sha256, piUploaded, driveUploaded,
+        excluded, forced, uploadedAtMillis,
+    )
 
     @Test
     fun putAndReadAllFields() {
@@ -111,5 +118,67 @@ class RoomSyncStoreTest {
         store.delete(999L)
 
         assertEquals(1, store.all().size)
+    }
+
+    @Test
+    fun putAndReadNewFields() {
+        store.put(record(excluded = true, forced = true, uploadedAtMillis = 42L))
+
+        val all = store.all()
+        assertEquals(1, all.size)
+        assertEquals(record(excluded = true, forced = true, uploadedAtMillis = 42L), all[0])
+        assertTrue(all[0].excluded)
+        assertTrue(all[0].forced)
+        assertEquals(42L, all[0].uploadedAtMillis)
+    }
+
+    @Test
+    fun migration1To2KeepsRowAndDefaults() {
+        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        val file = context.getDatabasePath("migrate.db")
+        file.parentFile?.mkdirs()
+        file.delete()
+
+        val v1 = SQLiteDatabase.openOrCreateDatabase(file, null)
+        v1.execSQL(
+            "CREATE TABLE IF NOT EXISTS `sync_records` (" +
+                "`mediaId` INTEGER NOT NULL, `size` INTEGER NOT NULL, " +
+                "`modifiedMillis` INTEGER NOT NULL, `firstSeenMillis` INTEGER NOT NULL, " +
+                "`sha256` TEXT, `piUploaded` INTEGER NOT NULL, " +
+                "`driveUploaded` INTEGER NOT NULL, PRIMARY KEY(`mediaId`))"
+        )
+        v1.execSQL(
+            "INSERT INTO `sync_records` " +
+                "(mediaId, size, modifiedMillis, firstSeenMillis, sha256, piUploaded, driveUploaded) " +
+                "VALUES (7, 100, 5, 6, 'ab', 1, 0)"
+        )
+        v1.version = 1
+        v1.close()
+
+        val migrated = Room.databaseBuilder(context, SyncDatabase::class.java, "migrate.db")
+            .addMigrations(SyncDatabase.MIGRATION_1_2)
+            .allowMainThreadQueries()
+            .build()
+        try {
+            val all = migrated.recordDao().all()
+            assertEquals(1, all.size)
+            assertEquals(
+                SyncRecord(
+                    mediaId = 7L,
+                    size = 100L,
+                    modifiedMillis = 5L,
+                    firstSeenMillis = 6L,
+                    sha256 = "ab",
+                    piUploaded = true,
+                    driveUploaded = false,
+                ),
+                all[0],
+            )
+            assertFalse(all[0].excluded)
+            assertFalse(all[0].forced)
+            assertNull(all[0].uploadedAtMillis)
+        } finally {
+            migrated.close()
+        }
     }
 }

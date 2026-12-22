@@ -1,5 +1,6 @@
 package photosync.app.data
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 import photosync.core.SyncRecord
@@ -15,6 +16,9 @@ data class SyncRecordEntity(
     val sha256: String?,
     val piUploaded: Boolean,
     val driveUploaded: Boolean,
+    @ColumnInfo(defaultValue = "0") val excluded: Boolean = false,
+    @ColumnInfo(defaultValue = "0") val forced: Boolean = false,
+    val uploadedAtMillis: Long? = null,
 )
 
 fun SyncRecordEntity.toRecord(): SyncRecord = SyncRecord(
@@ -25,6 +29,9 @@ fun SyncRecordEntity.toRecord(): SyncRecord = SyncRecord(
     sha256 = sha256,
     piUploaded = piUploaded,
     driveUploaded = driveUploaded,
+    excluded = excluded,
+    forced = forced,
+    uploadedAtMillis = uploadedAtMillis,
 )
 
 fun SyncRecord.toEntity(): SyncRecordEntity = SyncRecordEntity(
@@ -35,4 +42,7 @@ fun SyncRecord.toEntity(): SyncRecordEntity = SyncRecordEntity(
     sha256 = sha256,
     piUploaded = piUploaded,
     driveUploaded = driveUploaded,
+    excluded = excluded,
+    forced = forced,
+    uploadedAtMillis = uploadedAtMillis,
 )
