@@ -13,6 +13,7 @@ data class AppSettings(
     val target: SyncSettings.Target = SyncSettings.Target.AUTO,
     val driveAfterDays: Int = 1,
     val folders: Set<String> = setOf(CAMERA_FOLDER),
+    val knownFolders: Set<String>? = null,
     val startFromMillis: Long? = null,
     val requireCharging: Boolean = false,
     val piUrl: String? = null,

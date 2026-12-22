@@ -27,6 +27,7 @@ private const val MAX_DRIVE_AFTER_DAYS = 365
 private val KEY_TARGET = stringPreferencesKey("target")
 private val KEY_DRIVE_AFTER_DAYS = intPreferencesKey("driveAfterDays")
 private val KEY_FOLDERS = stringSetPreferencesKey("folders")
+private val KEY_KNOWN_FOLDERS = stringSetPreferencesKey("knownFolders")
 private val KEY_START_FROM = longPreferencesKey("startFromMillis")
 private val KEY_REQUIRE_CHARGING = booleanPreferencesKey("requireCharging")
 private val KEY_PI_URL = stringPreferencesKey("piUrl")
@@ -54,6 +55,11 @@ class SettingsStore(
             prefs[KEY_TARGET] = next.target.name
             prefs[KEY_DRIVE_AFTER_DAYS] = next.driveAfterDays.coerceIn(0, MAX_DRIVE_AFTER_DAYS)
             prefs[KEY_FOLDERS] = next.folders
+            if (next.knownFolders == null) {
+                prefs.remove(KEY_KNOWN_FOLDERS)
+            } else {
+                prefs[KEY_KNOWN_FOLDERS] = next.knownFolders
+            }
             if (next.startFromMillis == null) {
                 prefs.remove(KEY_START_FROM)
             } else {
@@ -108,6 +114,7 @@ private fun Preferences.toAppSettings(): AppSettings = AppSettings(
     },
     driveAfterDays = this[KEY_DRIVE_AFTER_DAYS] ?: 1,
     folders = this[KEY_FOLDERS] ?: setOf(CAMERA_FOLDER),
+    knownFolders = this[KEY_KNOWN_FOLDERS],
     startFromMillis = this[KEY_START_FROM],
     requireCharging = this[KEY_REQUIRE_CHARGING] ?: false,
     piUrl = this[KEY_PI_URL],

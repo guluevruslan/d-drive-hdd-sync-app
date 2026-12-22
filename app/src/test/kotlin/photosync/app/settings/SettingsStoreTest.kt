@@ -93,7 +93,26 @@ class SettingsStoreTest {
         assertNull(s.startFromMillis)
         assertFalse(s.isPiConfigured)
         assertNull(s.toSyncSettings())
+        assertNull(s.knownFolders)
         assertNull(store.piConfig())
+    }
+
+    @Test
+    fun knownFoldersStoredAndReadBack() = runBlocking {
+        store.update { it.copy(knownFolders = setOf("DCIM/Camera/", "DCIM/Other/")) }
+
+        val expected = setOf("DCIM/Camera/", "DCIM/Other/")
+        assertEquals(expected, store.settings.first().knownFolders)
+
+        // null — ключа нет, а не пустое множество.
+        store.update { it.copy(knownFolders = null) }
+        assertNull(store.settings.first().knownFolders)
+    }
+
+    @Test
+    fun emptyKnownFoldersIsNotEmptyNull() = runBlocking {
+        store.update { it.copy(knownFolders = emptySet()) }
+        assertEquals(emptySet<String>(), store.settings.first().knownFolders)
     }
 
     @Test
