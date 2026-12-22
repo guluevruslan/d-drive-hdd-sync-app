@@ -38,6 +38,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import photosync.app.R
 import photosync.app.settings.AppSettings
@@ -68,7 +69,6 @@ fun StatusScreen(
     newFolders: List<String>,
     onSyncNow: () -> Unit,
     onOpen: (Screen) -> Unit,
-    onOpenBatterySettings: () -> Unit,
 ) {
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -212,10 +212,8 @@ private fun PendingCard(
             )
             if (overview != null) {
                 Text(
-                    text = pluralStringResource(
-                        R.plurals.status_pending_summary,
-                        overview.pendingCount,
-                        overview.pendingCount,
+                    text = stringResource(
+                        R.string.status_pending_summary,
                         Formatter.formatShortFileSize(context, overview.pendingBytes),
                     ),
                     style = MaterialTheme.typography.bodyLarge,
@@ -249,9 +247,9 @@ private fun PendingCard(
                 )
             }
 
-            Row(
+            Column(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 Button(
                     onClick = onSyncNow,
@@ -261,20 +259,28 @@ private fun PendingCard(
                         contentColor = primary,
                     ),
                     modifier = Modifier
-                        .weight(1f)
-                        .height(48.dp),
+                        .fillMaxWidth()
+                        .height(52.dp),
                 ) {
-                    Text(stringResource(R.string.status_sync_now))
+                    Text(
+                        text = stringResource(R.string.status_sync_now),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 }
                 OutlinedButton(
                     onClick = { onOpen(Screen.PICKER) },
                     border = BorderStroke(1.dp, onPrimary),
                     colors = ButtonDefaults.outlinedButtonColors(contentColor = onPrimary),
                     modifier = Modifier
-                        .weight(1f)
-                        .height(48.dp),
+                        .fillMaxWidth()
+                        .height(52.dp),
                 ) {
-                    Text(stringResource(R.string.status_pick))
+                    Text(
+                        text = stringResource(R.string.status_pick),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 }
             }
         }

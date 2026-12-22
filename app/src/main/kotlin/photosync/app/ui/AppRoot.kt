@@ -87,7 +87,6 @@ fun AppRoot(
             newFolders = newFolders,
             onSyncNow = viewModel::startSync,
             onOpen = { viewModel.open(it) },
-            onOpenBatterySettings = onOpenBatterySettings,
         )
 
         Screen.PICKER -> PickerScreen(

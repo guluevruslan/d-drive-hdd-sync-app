@@ -23,12 +23,7 @@
     <!-- Главная карточка -->
     <string name="status_pending_title">Ждут отправки</string>
     <string name="status_pending_unknown">…</string>
-    <plurals name="status_pending_summary">
-        <item quantity="one">%d фото и видео · %s</item>
-        <item quantity="few">%d фото и видео · %s</item>
-        <item quantity="many">%d фото и видео · %s</item>
-        <item quantity="other">%d фото и видео · %s</item>
-    </plurals>
+    <string name="status_pending_summary">фото и видео · %1$s</string>
     <string name="status_mode_auto">Режим: Авто · Drive через %1$d дн.</string>
     <string name="status_mode_pi">Режим: только Pi</string>
     <string name="status_mode_drive">Режим: только Drive</string>
