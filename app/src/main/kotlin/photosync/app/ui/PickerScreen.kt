@@ -7,6 +7,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
@@ -16,19 +17,20 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.items as lazyColumnItems
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SegmentedButton
@@ -50,13 +52,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import java.time.LocalDate
@@ -67,6 +72,7 @@ import kotlinx.coroutines.launch
 import photosync.app.R
 import photosync.app.media.ThumbnailLoader
 import photosync.core.ItemState
+import photosync.core.MediaItem
 
 /** Экран «Выбор фото»: вкладки, папки, сетка по дням, выбор и действия. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -84,6 +90,7 @@ fun PickerScreen(
     val scope = rememberCoroutineScope()
     var tab by remember { mutableStateOf(PickerTab.PENDING) }
     var folder by remember { mutableStateOf<String?>(null) }
+    var sheetOpen by remember { mutableStateOf(false) }
     var selection by remember { mutableStateOf(emptySet<Long>()) }
 
     val sendMessage = stringResource(R.string.picker_snack_sending)
@@ -150,28 +157,21 @@ fun PickerScreen(
             val items = library.items
             val pendingCount = items.count { it.state == ItemState.PENDING }
             val excludedCount = items.count { it.state == ItemState.EXCLUDED }
-            val folders = items.map { it.item.folder }.distinct()
 
-            Row(
+            Tabs(
+                tab = tab,
+                pendingCount = pendingCount,
+                excludedCount = excludedCount,
+                onTab = { tab = it },
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Tabs(
-                    tab = tab,
-                    pendingCount = pendingCount,
-                    excludedCount = excludedCount,
-                    onTab = { tab = it },
-                    modifier = Modifier.weight(1f),
-                )
-                FolderDropdown(
-                    folders = folders,
-                    selected = folder,
-                    onSelect = { folder = it },
-                )
-            }
+            )
+            FolderChip(
+                label = folder?.let { folderName(folderLabel(it)) }
+                    ?: stringResource(R.string.picker_all_folders),
+                onClick = { sheetOpen = true },
+            )
 
             val filtered = filterItems(items, tab, folder)
             if (filtered.isEmpty()) {
@@ -198,6 +198,187 @@ fun PickerScreen(
                 )
             }
         }
+    }
+
+    if (sheetOpen && library != null) {
+        FolderSheet(
+            items = library.items,
+            selected = folder,
+            thumbnails = thumbnails,
+            onDismiss = { sheetOpen = false },
+            onSelect = {
+                folder = it
+                sheetOpen = false
+            },
+        )
+    }
+}
+
+@Composable
+private fun FolderChip(label: String, onClick: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 4.dp),
+    ) {
+        OutlinedButton(
+            onClick = onClick,
+            modifier = Modifier.height(40.dp),
+            shape = RoundedCornerShape(999.dp),
+            contentPadding = PaddingValues(horizontal = 12.dp),
+        ) {
+            Icon(
+                painter = painterResource(R.drawable.ic_folder),
+                contentDescription = null,
+                modifier = Modifier.size(18.dp),
+            )
+            Spacer(Modifier.size(8.dp))
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelLarge,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f, fill = false),
+            )
+            Spacer(Modifier.size(4.dp))
+            Icon(
+                painter = painterResource(R.drawable.ic_chevron),
+                contentDescription = null,
+                modifier = Modifier
+                    .size(18.dp)
+                    .rotate(90f),
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun FolderSheet(
+    items: List<LibraryItem>,
+    selected: String?,
+    thumbnails: ThumbnailLoader,
+    onDismiss: () -> Unit,
+    onSelect: (String?) -> Unit,
+) {
+    val groups = remember(items) { folderGroups(items) }
+    val newestByFolder = remember(items) {
+        items.groupBy { it.item.folder }
+            .mapValues { (_, list) -> list.maxByOrNull { it.item.bestTimeMillis }?.item }
+    }
+    ModalBottomSheet(onDismissRequest = onDismiss) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding(),
+        ) {
+            Text(
+                text = stringResource(R.string.folder_sheet_title),
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+            )
+            LazyColumn(contentPadding = PaddingValues(bottom = 16.dp)) {
+                item(key = "all") {
+                    FolderRow(
+                        name = stringResource(R.string.picker_all_folders),
+                        subtitle = pluralStringResource(
+                            R.plurals.folder_files,
+                            items.size,
+                            items.size,
+                        ),
+                        leading = {
+                            Box(
+                                modifier = Modifier
+                                    .size(48.dp)
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .background(MaterialTheme.colorScheme.primary),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Icon(
+                                    painter = painterResource(R.drawable.ic_grid),
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.onPrimary,
+                                    modifier = Modifier.size(24.dp),
+                                )
+                            }
+                        },
+                        selected = selected == null,
+                        onClick = { onSelect(null) },
+                        trailing = {
+                            if (selected == null) {
+                                Icon(
+                                    painter = painterResource(R.drawable.ic_check),
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(24.dp),
+                                )
+                            }
+                        },
+                    )
+                }
+                groups.forEach { (group, folders) ->
+                    item(key = "header-$group") {
+                        FolderGroupHeader(
+                            text = stringResource(
+                                if (group == FolderGroup.PHONE) {
+                                    R.string.folder_group_phone
+                                } else {
+                                    R.string.folder_group_messengers
+                                }
+                            )
+                        )
+                    }
+                    lazyColumnItems(folders, key = { it.first }) { (path, count) ->
+                        val label = folderLabel(path)
+                        val newest = newestByFolder[path]
+                        FolderRow(
+                            name = folderName(label),
+                            subtitle = folderSubtitle(label, count),
+                            leading = {
+                                if (newest != null) {
+                                    FolderThumb(media = newest, thumbnails = thumbnails)
+                                } else {
+                                    FolderIconPlaceholder()
+                                }
+                            },
+                            selected = selected == path,
+                            onClick = { onSelect(path) },
+                            trailing = {
+                                if (selected == path) {
+                                    Icon(
+                                        painter = painterResource(R.drawable.ic_check),
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.size(24.dp),
+                                    )
+                                }
+                            },
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun FolderThumb(media: MediaItem, thumbnails: ThumbnailLoader) {
+    val bitmap by produceState<ImageBitmap?>(null, media.id) {
+        value = thumbnails.load(media)
+    }
+    val image = bitmap
+    if (image != null) {
+        Image(
+            bitmap = image,
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier
+                .size(48.dp)
+                .clip(RoundedCornerShape(12.dp)),
+        )
+    } else {
+        FolderIconPlaceholder()
     }
 }
 
@@ -227,47 +408,7 @@ private fun Tabs(
                     text = label,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    style = MaterialTheme.typography.labelSmall,
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun FolderDropdown(
-    folders: List<String>,
-    selected: String?,
-    onSelect: (String?) -> Unit,
-) {
-    var expanded by remember { mutableStateOf(false) }
-    val allLabel = stringResource(R.string.picker_all_folders)
-    Box {
-        OutlinedButton(
-            onClick = { expanded = true },
-            modifier = Modifier.height(48.dp),
-        ) {
-            Text(
-                text = selected?.removeSuffix("/") ?: allLabel,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            DropdownMenuItem(
-                text = { Text(allLabel) },
-                onClick = {
-                    expanded = false
-                    onSelect(null)
-                },
-            )
-            folders.forEach { path ->
-                DropdownMenuItem(
-                    text = { Text(path.removeSuffix("/")) },
-                    onClick = {
-                        expanded = false
-                        onSelect(path)
-                    },
+                    style = MaterialTheme.typography.labelLarge,
                 )
             }
         }

@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Понятные имена папок -->
+    <string name="folder_camera">Камера</string>
+    <string name="folder_screenshots">Скриншоты</string>
+    <string name="folder_downloads">Загрузки</string>
+    <string name="folder_photos">Фото</string>
+    <string name="folder_videos">Видео</string>
+    <string name="folder_documents">Документы</string>
+    <string name="folder_gifs">GIF</string>
+    <string name="folder_stickers">Стикеры</string>
+    <string name="folder_voice">Голосовые</string>
+    <string name="folder_root">Память телефона</string>
+    <string name="folder_label_app">%1$s · %2$s</string>
+    <string name="folder_group_phone">Телефон</string>
+    <string name="folder_group_messengers">Мессенджеры</string>
+    <string name="folder_sheet_title">Папки</string>
+    <plurals name="folder_files">
+        <item quantity="one">%d файл</item>
+        <item quantity="few">%d файла</item>
+        <item quantity="many">%d файлов</item>
+        <item quantity="other">%d файлов</item>
+    </plurals>
+</resources>
