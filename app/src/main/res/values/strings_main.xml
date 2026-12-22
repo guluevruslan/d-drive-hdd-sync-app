@@ -63,40 +63,4 @@
         <item quantity="many">%d файлов</item>
         <item quantity="other">%d файлов</item>
     </plurals>
-
-    <!-- Экран настроек -->
-    <string name="settings_title">Настройки</string>
-    <string name="settings_back">Назад</string>
-    <string name="settings_target_label">Куда отправлять</string>
-    <string name="settings_target_current">Сейчас: %s</string>
-    <string name="settings_target_auto">Автоматически</string>
-    <string name="settings_target_auto_hint">Сначала на Pi, если дома; остальное — в Drive</string>
-    <string name="settings_target_pi">Только Pi</string>
-    <string name="settings_target_pi_hint">Отправлять только домашнему архиву</string>
-    <string name="settings_target_drive">Только Drive</string>
-    <string name="settings_target_drive_hint">Всё сразу в Google Drive</string>
-    <string name="settings_days_label">Через сколько дней отправлять в Drive</string>
-    <plurals name="settings_days_count">
-        <item quantity="one">%d день</item>
-        <item quantity="few">%d дня</item>
-        <item quantity="many">%d дней</item>
-        <item quantity="other">%d дней</item>
-    </plurals>
-    <string name="settings_days_same_day">в тот же день</string>
-    <string name="settings_minus">−</string>
-    <string name="settings_plus">+</string>
-    <string name="settings_charging">Требовать зарядку</string>
-    <string name="settings_charging_hint">Ночью телефон должен быть на зарядке</string>
-    <string name="settings_start_label">Какие файлы отправлять</string>
-    <string name="settings_start_current">Сейчас: %s</string>
-    <string name="settings_start_none">не выбрано</string>
-    <string name="settings_start_from">с %s</string>
-    <string name="settings_start_new">Только новые с этого момента</string>
-    <string name="settings_start_all">Все</string>
-    <string name="settings_pick_date">Выбрать дату</string>
-    <string name="settings_date_ok">Готово</string>
-    <string name="settings_date_cancel">Отмена</string>
-    <string name="settings_pi_address">Адрес Pi: %s</string>
-    <string name="settings_pi_missing">Адрес Pi не задан</string>
-    <string name="settings_reconnect">Подключить заново</string>
 </resources>

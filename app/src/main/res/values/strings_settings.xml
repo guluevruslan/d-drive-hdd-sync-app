@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Крошки -->
+    <string name="crumb_status">Главная</string>
+
+    <!-- Хаб настроек -->
+    <string name="settings_title">Настройки</string>
+    <string name="settings_hub_mode">Режим отправки</string>
+    <string name="settings_hub_connection">Подключение</string>
+    <string name="settings_hub_access">Доступы</string>
+    <string name="settings_summary_target_auto">Авто</string>
+    <string name="settings_summary_target_pi">Только Pi</string>
+    <string name="settings_summary_target_drive">Только Drive</string>
+    <string name="settings_summary_drive_days"> · Drive через %1$d дн.</string>
+    <string name="settings_summary_charging"> · только на зарядке</string>
+    <string name="settings_summary_pi_connected">Pi подключён</string>
+    <string name="settings_summary_pi_missing">Pi не настроен</string>
+    <string name="settings_summary_drive_disconnected"> · Google Drive не подключён</string>
+    <string name="settings_summary_access_ok">Всё разрешено</string>
+    <string name="settings_summary_access_problems">Требует внимания: %1$d</string>
+
+    <!-- Экран «Режим отправки» -->
+    <string name="mode_title">Режим отправки</string>
+    <string name="mode_target_title">Куда отправлять</string>
+    <string name="mode_target_auto">Авто</string>
+    <string name="mode_target_auto_hint">Дома — прямо на Pi. Если файл несколько дней не попал на Pi — через Google Drive.</string>
+    <string name="mode_target_pi">Только Pi</string>
+    <string name="mode_target_pi_hint">Ждать возвращения домой, Drive не трогать.</string>
+    <string name="mode_target_drive">Только Drive</string>
+    <string name="mode_target_drive_hint">Всё через Google Drive, даже дома.</string>
+    <string name="mode_what_title">Что отправлять</string>
+    <string name="mode_what_text">Ночью уходит всё новое из выбранных папок, кроме помеченного «Не отправлять».</string>
+    <string name="mode_folders">Папки: %1$s</string>
+    <string name="mode_start">Начиная с: %1$s</string>
+    <string name="mode_start_none">только новые</string>
+    <string name="mode_start_all">все</string>
+    <string name="mode_start_date">с %1$s</string>
+    <plurals name="mode_excluded_count">
+        <item quantity="one">Не отправлять: %d файл</item>
+        <item quantity="few">Не отправлять: %d файла</item>
+        <item quantity="many">Не отправлять: %d файлов</item>
+        <item quantity="other">Не отправлять: %d файлов</item>
+    </plurals>
+    <string name="mode_conditions_title">Условия</string>
+    <string name="mode_drive_days_title">В Drive, если не был дома</string>
+    <string name="mode_drive_days_hint">столько дней подряд</string>
+    <string name="mode_minus">−</string>
+    <string name="mode_plus">+</string>
+    <string name="mode_charging">Только на зарядке</string>
+    <string name="mode_charging_hint">Ночная отправка ждёт, пока телефон заряжается</string>
+    <string name="mode_wifi">Отправка идёт только по Wi-Fi.</string>
+    <string name="mode_start_dialog_title">Какие файлы отправлять</string>
+    <string name="mode_start_new">Только новые с этого момента</string>
+    <string name="mode_start_all_option">Все</string>
+    <string name="mode_pick_date">Выбрать дату</string>
+    <string name="mode_date_ok">Готово</string>
+    <string name="mode_date_cancel">Отмена</string>
+
+    <!-- Экран «Подключение» -->
+    <string name="connection_title">Подключение</string>
+    <string name="connection_pi_title">Raspberry Pi</string>
+    <string name="connection_status_connected">Подключён</string>
+    <string name="connection_status_no_link">Нет связи</string>
+    <string name="connection_status_not_checked">Не проверялось</string>
+    <string name="connection_addr">Адрес</string>
+    <string name="connection_archive">Архив</string>
+    <string name="connection_archive_short">…%1$s</string>
+    <string name="connection_token">Токен</string>
+    <string name="connection_token_saved">сохранён, зашифрован</string>
+    <string name="connection_last_reply">Последний ответ</string>
+    <string name="connection_none">—</string>
+    <string name="connection_reconnect">Настроить заново по QR</string>
+    <string name="connection_drive_title">Google Drive</string>
+    <string name="connection_drive_disconnected">Не подключён</string>
+    <string name="connection_drive_text">Нужен, когда вас долго нет дома: файлы уйдут в папку «Photo Sync» на Диске, а Pi заберёт их сам.</string>
+    <string name="connection_drive_signin">Войти в Google</string>
+    <string name="connection_drive_soon">Скоро</string>
+
+    <!-- Экран «Доступы» -->
+    <string name="access_title">Доступы</string>
+    <string name="access_media_title">Фото и видео</string>
+    <string name="access_media_full">Разрешено полностью</string>
+    <string name="access_media_partial">Разрешено частично</string>
+    <string name="access_media_none">Не разрешено</string>
+    <string name="access_location_title">Геометки в снимках</string>
+    <string name="access_location_ok">Разрешено. Без этого Android вырезает место съёмки из фото.</string>
+    <string name="access_location_no">Не разрешено</string>
+    <string name="access_notifications_title">Уведомления</string>
+    <string name="access_notifications_ok">Разрешены. Показывают ход отправки.</string>
+    <string name="access_notifications_no">Не разрешены</string>
+    <string name="access_badge_attention">!</string>
+    <string name="access_open_settings">Открыть настройки</string>
+    <string name="access_battery_limited_title">Работа в фоне ограничена</string>
+    <string name="access_battery_limited_text">Система может не дать приложению отправить фото ночью.</string>
+    <string name="access_battery_unlock">Снять ограничение</string>
+    <string name="access_battery_ok">Работа в фоне — разрешена</string>
+</resources>

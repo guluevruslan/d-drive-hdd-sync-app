@@ -11,12 +11,9 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -31,23 +28,20 @@ import photosync.app.media.MediaFolder
  * Экран выбора папок. [folders] == null — список ещё загружается.
  * Данные и обработчики приходят параметрами.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun FoldersScreen(
     folders: List<MediaFolder>?,
     selected: Set<String>,
+    path: List<Crumb>,
     onToggle: (path: String, on: Boolean) -> Unit,
     onBack: () -> Unit,
 ) {
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.folders_title)) },
-                navigationIcon = {
-                    TextButton(onClick = onBack) {
-                        Text(stringResource(R.string.folders_back))
-                    }
-                },
+            ScreenHeader(
+                title = stringResource(R.string.folders_title),
+                path = path,
+                onBack = onBack,
             )
         },
     ) { innerPadding ->

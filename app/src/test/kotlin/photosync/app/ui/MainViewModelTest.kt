@@ -335,6 +335,10 @@ class MainViewModelTest {
         vm.open(Screen.FOLDERS)
         assertEquals(Screen.FOLDERS, vm.screen.value)
         assertTrue(vm.back())
+        assertEquals(Screen.MODE, vm.screen.value)
+        assertTrue(vm.back())
+        assertEquals(Screen.SETTINGS, vm.screen.value)
+        assertTrue(vm.back())
         assertEquals(Screen.STATUS, vm.screen.value)
 
         // Pi не настроен — с SETUP назад нельзя.
@@ -343,6 +347,63 @@ class MainViewModelTest {
         assertEquals(Screen.SETUP, vm.screen.value)
         assertFalse(vm.back())
         assertEquals(Screen.SETUP, vm.screen.value)
+    }
+
+    @Test
+    fun `screen parent and path follow hierarchy`() {
+        assertNull(Screen.STATUS.parent)
+        assertNull(Screen.SETUP.parent)
+        assertEquals(Screen.STATUS, Screen.PICKER.parent)
+        assertEquals(Screen.STATUS, Screen.SETTINGS.parent)
+        assertEquals(Screen.SETTINGS, Screen.MODE.parent)
+        assertEquals(Screen.SETTINGS, Screen.CONNECTION.parent)
+        assertEquals(Screen.SETTINGS, Screen.ACCESS.parent)
+        assertEquals(Screen.MODE, Screen.FOLDERS.parent)
+
+        assertEquals(emptyList<Screen>(), Screen.STATUS.path())
+        assertEquals(emptyList<Screen>(), Screen.SETUP.path())
+        assertEquals(listOf(Screen.STATUS), Screen.PICKER.path())
+        assertEquals(listOf(Screen.STATUS), Screen.SETTINGS.path())
+        assertEquals(listOf(Screen.STATUS, Screen.SETTINGS), Screen.MODE.path())
+        assertEquals(listOf(Screen.STATUS, Screen.SETTINGS), Screen.CONNECTION.path())
+        assertEquals(listOf(Screen.STATUS, Screen.SETTINGS), Screen.ACCESS.path())
+        assertEquals(listOf(Screen.STATUS, Screen.SETTINGS, Screen.MODE), Screen.FOLDERS.path())
+    }
+
+    @Test
+    fun `back walks from access through settings to status then stops`() = vmTest {
+        settingsStore.savePi(piConfig())
+        advanceUntilIdle()
+        val vm = viewModel()
+        advanceUntilIdle()
+
+        vm.open(Screen.ACCESS)
+        assertEquals(Screen.ACCESS, vm.screen.value)
+        assertTrue(vm.back())
+        assertEquals(Screen.SETTINGS, vm.screen.value)
+        assertTrue(vm.back())
+        assertEquals(Screen.STATUS, vm.screen.value)
+        assertFalse(vm.back())
+        assertEquals(Screen.STATUS, vm.screen.value)
+    }
+
+    @Test
+    fun `open picker reloads library`() = vmTest {
+        settingsStore.update { it.copy(startFromMillis = 0L) }
+        advanceUntilIdle()
+        source.provider = { listOf(item(1, CAMERA_FOLDER)) }
+        val vm = viewModel()
+        advanceUntilIdle()
+        vm.refreshLibrary()
+        advanceUntilIdle()
+        assertEquals(listOf(1L), vm.library.value?.items?.map { it.item.id })
+
+        source.provider = { listOf(item(2, CAMERA_FOLDER)) }
+        vm.open(Screen.PICKER)
+        advanceUntilIdle()
+
+        assertEquals(Screen.PICKER, vm.screen.value)
+        assertEquals(listOf(2L), vm.library.value?.items?.map { it.item.id })
     }
 
     @Test

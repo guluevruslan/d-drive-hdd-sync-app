@@ -46,7 +46,27 @@ import photosync.core.SyncSettings
 import photosync.core.SyncStore
 
 /** Экраны приложения. */
-enum class Screen { SETUP, STATUS, FOLDERS, SETTINGS }
+enum class Screen { SETUP, STATUS, PICKER, SETTINGS, MODE, CONNECTION, ACCESS, FOLDERS }
+
+/** Родительский экран в иерархии навигации; null — корень. */
+val Screen.parent: Screen?
+    get() = when (this) {
+        Screen.PICKER, Screen.SETTINGS -> Screen.STATUS
+        Screen.MODE, Screen.CONNECTION, Screen.ACCESS -> Screen.SETTINGS
+        Screen.FOLDERS -> Screen.MODE
+        Screen.STATUS, Screen.SETUP -> null
+    }
+
+/** Предки экрана от корня, без самого экрана: MODE → [STATUS, SETTINGS]. */
+fun Screen.path(): List<Screen> {
+    val result = mutableListOf<Screen>()
+    var current = parent
+    while (current != null) {
+        result.add(0, current)
+        current = current.parent
+    }
+    return result
+}
 
 /** Файл библиотеки и его состояние. */
 data class LibraryItem(val item: MediaItem, val state: ItemState)
@@ -178,35 +198,43 @@ class MainViewModel(
         startFlow()
     }
 
-    /** Переход на экран; при открытии папок все найденные папки становятся известными. */
+    /**
+     * Переход на экран; при открытии папок все найденные папки становятся известными,
+     * при открытии выбора фото и главной перечитывается библиотека.
+     */
     fun open(target: Screen) {
         _screen.value = target
         if (target == Screen.FOLDERS) {
-            val found = _folders.value?.map { it.path } ?: return
-            if (found.isEmpty()) return
-            viewModelScope.launch {
-                settingsStore.update { s ->
-                    s.copy(knownFolders = s.knownFolders.orEmpty() + found)
+            val found = _folders.value?.map { it.path }.orEmpty()
+            if (found.isNotEmpty()) {
+                viewModelScope.launch {
+                    settingsStore.update { s ->
+                        s.copy(knownFolders = s.knownFolders.orEmpty() + found)
+                    }
                 }
             }
         }
+        if (target == Screen.PICKER || target == Screen.STATUS) {
+            refreshLibrary()
+        }
     }
 
+    /** Переход по хлебной крошке. */
+    fun navigate(target: Screen) = open(target)
+
     /** Шаг назад; true, если экран сменился. */
-    fun back(): Boolean = when (_screen.value) {
-        Screen.FOLDERS, Screen.SETTINGS -> {
-            _screen.value = Screen.STATUS
-            true
+    fun back(): Boolean {
+        val current = _screen.value
+        val parent = current?.parent
+        if (parent != null) {
+            _screen.value = parent
+            return true
         }
-
-        Screen.SETUP -> if (settings.value?.isPiConfigured == true) {
+        if (current == Screen.SETUP && settings.value?.isPiConfigured == true) {
             _screen.value = Screen.STATUS
-            true
-        } else {
-            false
+            return true
         }
-
-        else -> false
+        return false
     }
 
     fun setTarget(target: SyncSettings.Target) {

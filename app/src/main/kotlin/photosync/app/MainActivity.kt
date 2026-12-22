@@ -22,6 +22,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.Color
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.google.mlkit.vision.barcode.common.Barcode
@@ -67,6 +68,14 @@ class MainActivity : ComponentActivity() {
     var access by mutableStateOf(MediaAccess.NONE)
         private set
 
+    /** Разрешена ли геолокация в снимках (ACCESS_MEDIA_LOCATION). */
+    var locationGranted by mutableStateOf(false)
+        private set
+
+    /** Разрешены ли уведомления (POST_NOTIFICATIONS). */
+    var notificationsGranted by mutableStateOf(false)
+        private set
+
     /** Снято ли ограничение батареи; обновляется в onResume. */
     var batteryUnrestricted by mutableStateOf(false)
         private set
@@ -75,7 +84,7 @@ class MainActivity : ComponentActivity() {
     private val mediaPermissions = registerForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions(),
     ) {
-        access = mediaAccess(this)
+        refreshPermissions()
         if (access == MediaAccess.FULL) {
             viewModel.refreshFolders()
         }
@@ -90,7 +99,7 @@ class MainActivity : ComponentActivity() {
     /** Запрос POST_NOTIFICATIONS: отказ ни на что не влияет. */
     private val notificationPermission = registerForActivityResult(
         ActivityResultContracts.RequestPermission(),
-    ) { _ -> }
+    ) { _ -> refreshPermissions() }
 
     /** POST_NOTIFICATIONS уже запрашивался за жизнь activity. */
     private var notificationAsked = false
@@ -100,7 +109,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             MaterialTheme(
-                colorScheme = if (isSystemInDarkTheme()) darkColorScheme() else lightColorScheme(),
+                colorScheme = if (isSystemInDarkTheme()) DarkColors else LightColors,
             ) {
                 LaunchedEffect(Unit) {
                     viewModel.screen.first { it == Screen.STATUS }
@@ -109,7 +118,10 @@ class MainActivity : ComponentActivity() {
                 AppRoot(
                     viewModel = viewModel,
                     access = access,
+                    locationGranted = locationGranted,
+                    notificationsGranted = notificationsGranted,
                     batteryUnrestricted = batteryUnrestricted,
+                    thumbnails = container.thumbnails,
                     onRequestAccess = ::requestMediaAccess,
                     onOpenAppSettings = ::openAppSettings,
                     onScan = ::scanQr,
@@ -121,12 +133,21 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
-        access = mediaAccess(this)
+        refreshPermissions()
         batteryUnrestricted = getSystemService(PowerManager::class.java)
             .isIgnoringBatteryOptimizations(packageName)
         if (access == MediaAccess.FULL) {
             viewModel.refreshFolders()
         }
+    }
+
+    /** Перечитывает доступ к медиа, геометкам и уведомлениям. */
+    private fun refreshPermissions() {
+        access = mediaAccess(this)
+        locationGranted = checkSelfPermission(Manifest.permission.ACCESS_MEDIA_LOCATION) ==
+            PackageManager.PERMISSION_GRANTED
+        notificationsGranted = checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) ==
+            PackageManager.PERMISSION_GRANTED
     }
 
     /** Четыре разрешения на медиа и EXIF-геолокацию. */
@@ -186,3 +207,18 @@ class MainActivity : ComponentActivity() {
         }
     }
 }
+
+private val LightColors = lightColorScheme(
+    primary = Color(0xFF00695C),
+    onPrimary = Color.White,
+    primaryContainer = Color(0xFFE0F2F1),
+    onPrimaryContainer = Color(0xFF00201C),
+    background = Color(0xFFF4F7F6),
+    surface = Color.White,
+)
+
+private val DarkColors = darkColorScheme(
+    primary = Color(0xFF4DB6AC),
+    primaryContainer = Color(0xFF00504A),
+    onPrimaryContainer = Color(0xFFE0F2F1),
+)
