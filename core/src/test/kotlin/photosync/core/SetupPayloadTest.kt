@@ -75,6 +75,33 @@ class SetupPayloadTest {
         assertEquals(id, payload.archiveId)
     }
 
+    @Test
+    fun `qr with surrounding whitespace is accepted`() {
+        val base = qr("v" to "1", "url" to "http://pi.local:8080", "token" to token, "id" to id)
+        val expected = SetupPayload.parseQr(base)
+        for (ws in listOf("\n", "\r\n", " ", "\t", " \r\n\t")) {
+            val payload = SetupPayload.parseQr(ws + base + ws)
+            assertEquals(expected, payload)
+        }
+    }
+
+    @Test
+    fun `qr with newline inside id is rejected`() {
+        assertField(Field.ARCHIVE_ID) {
+            SetupPayload.parseQr(qr("v" to "1", "url" to "http://pi.local:8080", "token" to token, "id" to "$id%0A"))
+        }
+        assertField(Field.ARCHIVE_ID) {
+            SetupPayload.parseQr(
+                qr("id" to "$id ", "v" to "1", "url" to "http://pi.local:8080", "token" to token),
+            )
+        }
+        assertField(Field.ARCHIVE_ID) {
+            SetupPayload.parseQr(
+                qr("v" to "1", "url" to "http://pi.local:8080", "token" to token, "id" to "${id.substring(0, 8)} ${id.substring(8)}"),
+            )
+        }
+    }
+
     // --- ошибки QR ---
 
     @Test

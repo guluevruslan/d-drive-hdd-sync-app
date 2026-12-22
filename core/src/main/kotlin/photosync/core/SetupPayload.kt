@@ -39,9 +39,10 @@ data class SetupPayload(
          * неизвестные параметры игнорируются.
          */
         fun parseQr(text: String): SetupPayload {
-            if (!text.startsWith(QR_PREFIX)) throw SetupException(Field.FORMAT)
+            val trimmed = text.trim()
+            if (!trimmed.startsWith(QR_PREFIX)) throw SetupException(Field.FORMAT)
             val params = LinkedHashMap<String, String>()
-            for (segment in text.substring(QR_PREFIX.length).split('&')) {
+            for (segment in trimmed.substring(QR_PREFIX.length).split('&')) {
                 if (segment.isEmpty()) continue
                 val eq = segment.indexOf('=')
                 val key = if (eq >= 0) segment.substring(0, eq) else segment
