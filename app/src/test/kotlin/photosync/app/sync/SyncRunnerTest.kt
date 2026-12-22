@@ -211,17 +211,17 @@ class SyncRunnerTest {
         driveOnly()
         val cloud = FakeCloud()
         var receivedClient: OkHttpClient? = null
-        var receivedStopped: (() -> Boolean)? = null
+        var stoppedAtCreate: Boolean? = null
 
         val status = runner(source(2), cloudFactory = { client, isStopped ->
             receivedClient = client
-            receivedStopped = isStopped
+            stoppedAtCreate = isStopped()
             cloud
         }).run()
 
         assertEquals(RunResult.OK, status.result)
         assertNotNull("облако создано с клиентом прохода", receivedClient)
-        assertEquals(false, receivedStopped?.invoke())
+        assertEquals("флаг остановки на старте", false, stoppedAtCreate)
         assertEquals(2, status.sentToDrive)
         assertEquals(listOf("1.jpg", "2.jpg"), cloud.uploaded.toList().sorted())
     }
