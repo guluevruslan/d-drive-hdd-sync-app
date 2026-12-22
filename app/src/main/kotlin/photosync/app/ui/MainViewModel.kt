@@ -6,14 +6,13 @@ import java.io.IOException
 import java.time.Clock
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
@@ -83,8 +82,8 @@ class MainViewModel(
         }
     }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
-    private var flowScope: CoroutineScope = newFlowScope()
-    private var flow: SetupFlow = createFlow()
+    private lateinit var flowScope: CoroutineScope
+    private lateinit var flow: SetupFlow
 
     init {
         viewModelScope.launch {
@@ -97,7 +96,7 @@ class MainViewModel(
     }
 
     private fun newFlowScope(): CoroutineScope = CoroutineScope(
-        viewModelScope.coroutineContext + Job(viewModelScope.coroutineContext[Job])
+        viewModelScope.coroutineContext + SupervisorJob(viewModelScope.coroutineContext[Job])
     )
 
     private fun createFlow(): SetupFlow = SetupFlow(
@@ -109,7 +108,7 @@ class MainViewModel(
 
     /** Подключает текущий [SetupFlow] к состоянию экрана; прошлые проверки отменяются. */
     private fun startFlow() {
-        flowScope.cancel()
+        if (::flowScope.isInitialized) flowScope.cancel()
         flowScope = newFlowScope()
         val current = createFlow()
         flow = current
