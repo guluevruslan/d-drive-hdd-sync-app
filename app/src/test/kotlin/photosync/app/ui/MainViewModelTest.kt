@@ -21,8 +21,8 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -145,7 +145,7 @@ class MainViewModelTest {
         io = io,
     )
 
-    private suspend fun <T> StateFlow<T>.await(predicate: (T) -> Boolean): T =
+    private suspend fun <T> Flow<T>.await(predicate: (T) -> Boolean): T =
         withTimeout(5_000) { first(predicate) }
 
     private fun piConfig(address: String = ADDRESS, token: String = TOKEN, archiveId: String = ARCHIVE_ID) =
