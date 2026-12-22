@@ -46,6 +46,7 @@
 
     <!-- Предупреждения -->
     <string name="status_battery_warning">Система может усыплять приложение ночью. Снять ограничение</string>
+    <string name="status_drive_warning">Google просит войти снова, файлы не уходят в Drive</string>
 
     <!-- Экран папок -->
     <string name="folders_title">Папки</string>

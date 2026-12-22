@@ -501,6 +501,51 @@ class MainViewModelTest {
         assertEquals(1, syncCalls)
     }
 
+    @Test
+    fun `on drive connected enables drive and clears sign in flag`() = vmTest {
+        settingsStore.update { it.copy(driveEnabled = false, driveNeedsSignIn = true) }
+        advanceUntilIdle()
+        val vm = viewModel()
+        advanceUntilIdle()
+
+        vm.onDriveConnected()
+        advanceUntilIdle()
+
+        assertTrue(settingsStore.settings.first().driveEnabled)
+        assertFalse(settingsStore.settings.first().driveNeedsSignIn)
+        assertTrue(vm.settings.value!!.driveEnabled)
+        assertFalse(vm.settings.value!!.driveNeedsSignIn)
+    }
+
+    @Test
+    fun `disconnect drive disables drive and clears sign in flag`() = vmTest {
+        settingsStore.update { it.copy(driveEnabled = true, driveNeedsSignIn = true) }
+        advanceUntilIdle()
+        val vm = viewModel()
+        advanceUntilIdle()
+
+        vm.disconnectDrive()
+        advanceUntilIdle()
+
+        assertFalse(settingsStore.settings.first().driveEnabled)
+        assertFalse(settingsStore.settings.first().driveNeedsSignIn)
+        assertFalse(vm.settings.value!!.driveEnabled)
+        assertFalse(vm.settings.value!!.driveNeedsSignIn)
+    }
+
+    @Test
+    fun `drive error is set and cleared`() = vmTest {
+        val vm = viewModel()
+        advanceUntilIdle()
+        assertFalse(vm.driveError.value)
+
+        vm.onDriveError()
+        assertTrue(vm.driveError.value)
+
+        vm.clearDriveError()
+        assertFalse(vm.driveError.value)
+    }
+
     // --- Папки ---
 
     @Test

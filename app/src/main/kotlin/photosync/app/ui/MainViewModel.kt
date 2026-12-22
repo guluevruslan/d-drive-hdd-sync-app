@@ -118,6 +118,9 @@ class MainViewModel(
     val isRefreshing: StateFlow<Boolean> = _isRefreshing.asStateFlow()
     private var activeRefreshes = 0
 
+    private val _driveError = MutableStateFlow(false)
+    val driveError: StateFlow<Boolean> = _driveError.asStateFlow()
+
     private val markMutex = Mutex()
 
     val newFolders: StateFlow<List<String>> = combine(_folders, settings) { found, s ->
@@ -274,6 +277,26 @@ class MainViewModel(
 
     fun startSync() {
         syncNow()
+    }
+
+    /** Вход в Google Drive получен: Drive включён, повторный вход не нужен. */
+    fun onDriveConnected() {
+        updateSettings { it.copy(driveEnabled = true, driveNeedsSignIn = false) }
+    }
+
+    /** Drive отключён пользователем. */
+    fun disconnectDrive() {
+        updateSettings { it.copy(driveEnabled = false, driveNeedsSignIn = false) }
+    }
+
+    /** Не удалось войти в Google: показать диалог. */
+    fun onDriveError() {
+        _driveError.value = true
+    }
+
+    /** Закрыть диалог ошибки входа. */
+    fun clearDriveError() {
+        _driveError.value = false
     }
 
     /**

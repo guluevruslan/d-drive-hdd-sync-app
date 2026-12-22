@@ -1,6 +1,7 @@
 package photosync.app
 
 import android.Manifest
+import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -12,6 +13,7 @@ import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -25,6 +27,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.google.android.gms.auth.api.identity.Identity
+import com.google.android.gms.common.api.ApiException
 import com.google.mlkit.vision.barcode.common.Barcode
 import com.google.mlkit.vision.codescanner.GmsBarcodeScannerOptions
 import com.google.mlkit.vision.codescanner.GmsBarcodeScanning
@@ -35,6 +39,7 @@ import photosync.app.data.RoomSyncStore
 import photosync.app.media.MediaAccess
 import photosync.app.media.mediaAccess
 import photosync.app.setup.checkTokenWith
+import photosync.app.sync.driveAuthorizationRequest
 import photosync.app.ui.AppRoot
 import photosync.app.ui.MainViewModel
 import photosync.app.ui.Screen
@@ -104,6 +109,25 @@ class MainActivity : ComponentActivity() {
     /** POST_NOTIFICATIONS уже запрашивался за жизнь activity. */
     private var notificationAsked = false
 
+    /** Результат окна входа Google. */
+    private val driveAuthLauncher = registerForActivityResult(
+        ActivityResultContracts.StartIntentSenderForResult(),
+    ) { result ->
+        if (result.resultCode == Activity.RESULT_OK) {
+            try {
+                val authResult = Identity.getAuthorizationClient(this)
+                    .getAuthorizationResultFromIntent(result.data)
+                if (authResult.accessToken != null) {
+                    viewModel.onDriveConnected()
+                } else {
+                    viewModel.onDriveError()
+                }
+            } catch (_: ApiException) {
+                viewModel.onDriveError()
+            }
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -126,6 +150,7 @@ class MainActivity : ComponentActivity() {
                     onOpenAppSettings = ::openAppSettings,
                     onScan = ::scanQr,
                     onOpenBatterySettings = ::openBatterySettings,
+                    onConnectDrive = ::connectDrive,
                 )
             }
         }
@@ -186,6 +211,23 @@ class MainActivity : ComponentActivity() {
             .addOnFailureListener {
                 Toast.makeText(this, R.string.scanner_unavailable, Toast.LENGTH_LONG).show()
             }
+    }
+
+    /** Вход в Google Drive: токен без окна или окно выбора аккаунта и согласия. */
+    private fun connectDrive() {
+        Identity.getAuthorizationClient(this)
+            .authorize(driveAuthorizationRequest())
+            .addOnSuccessListener { result ->
+                val pending = result.pendingIntent
+                if (result.hasResolution() && pending != null) {
+                    driveAuthLauncher.launch(
+                        IntentSenderRequest.Builder(pending.intentSender).build(),
+                    )
+                } else {
+                    viewModel.onDriveConnected()
+                }
+            }
+            .addOnFailureListener { viewModel.onDriveError() }
     }
 
     /** Настройки приложения. */

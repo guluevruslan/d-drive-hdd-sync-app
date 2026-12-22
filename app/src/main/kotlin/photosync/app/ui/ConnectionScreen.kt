@@ -12,8 +12,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -37,8 +39,12 @@ fun ConnectionScreen(
     settings: AppSettings,
     status: SyncStatus?,
     path: List<Crumb>,
+    driveError: Boolean,
     onBack: () -> Unit,
     onReconnect: () -> Unit,
+    onConnectDrive: () -> Unit,
+    onDisconnectDrive: () -> Unit,
+    onDismissDriveError: () -> Unit,
 ) {
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -121,6 +127,27 @@ fun ConnectionScreen(
             }
 
             ConnectionCard {
+                val needsSignIn = settings.driveEnabled && settings.driveNeedsSignIn
+                val badgeText: String
+                val badgeColors: Pair<Color, Color>
+                val driveText: String
+                when {
+                    !settings.driveEnabled -> {
+                        badgeText = stringResource(R.string.connection_drive_disconnected)
+                        badgeColors = Color(0xFFEEEEEE) to Color(0xFF616161)
+                        driveText = stringResource(R.string.connection_drive_text)
+                    }
+                    needsSignIn -> {
+                        badgeText = stringResource(R.string.connection_drive_need_signin)
+                        badgeColors = Color(0xFFFFF4E0) to Color(0xFF6B4100)
+                        driveText = stringResource(R.string.connection_drive_text_signin)
+                    }
+                    else -> {
+                        badgeText = stringResource(R.string.connection_status_connected)
+                        badgeColors = Color(0xFFE8F5E9) to Color(0xFF1B5E20)
+                        driveText = stringResource(R.string.connection_drive_text_connected)
+                    }
+                }
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
@@ -132,32 +159,58 @@ fun ConnectionScreen(
                         modifier = Modifier.weight(1f),
                     )
                     Badge(
-                        text = stringResource(R.string.connection_drive_disconnected),
-                        background = Color(0xFFEEEEEE),
-                        color = Color(0xFF616161),
+                        text = badgeText,
+                        background = badgeColors.first,
+                        color = badgeColors.second,
                     )
                 }
                 Text(
-                    text = stringResource(R.string.connection_drive_text),
+                    text = driveText,
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                Button(
-                    onClick = {},
-                    enabled = false,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(48.dp),
-                ) {
-                    Text(stringResource(R.string.connection_drive_signin))
+                when {
+                    !settings.driveEnabled || needsSignIn -> Button(
+                        onClick = onConnectDrive,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(48.dp),
+                    ) {
+                        Text(
+                            stringResource(
+                                if (needsSignIn) {
+                                    R.string.connection_drive_signin_again
+                                } else {
+                                    R.string.connection_drive_signin
+                                },
+                            ),
+                        )
+                    }
+
+                    else -> OutlinedButton(
+                        onClick = onDisconnectDrive,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(48.dp),
+                    ) {
+                        Text(stringResource(R.string.connection_drive_disconnect))
+                    }
                 }
-                Text(
-                    text = stringResource(R.string.connection_drive_soon),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
             }
         }
+    }
+
+    if (driveError) {
+        AlertDialog(
+            onDismissRequest = onDismissDriveError,
+            title = { Text(stringResource(R.string.connection_drive_error_title)) },
+            text = { Text(stringResource(R.string.connection_drive_error_text)) },
+            confirmButton = {
+                Button(onClick = onDismissDriveError) {
+                    Text(stringResource(R.string.connection_drive_error_ok))
+                }
+            },
+        )
     }
 }
 

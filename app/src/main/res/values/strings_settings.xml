@@ -16,6 +16,8 @@
     <string name="settings_summary_pi_connected">Pi подключён</string>
     <string name="settings_summary_pi_missing">Pi не настроен</string>
     <string name="settings_summary_drive_disconnected"> · Google Drive не подключён</string>
+    <string name="settings_summary_drive_connected"> · Google Drive подключён</string>
+    <string name="settings_summary_drive_need_signin"> · Google Drive: нужен вход</string>
     <string name="settings_summary_access_ok">Всё разрешено</string>
     <string name="settings_summary_access_problems">Требует внимания: %1$d</string>
 
@@ -72,9 +74,16 @@
     <string name="connection_reconnect">Настроить заново по QR</string>
     <string name="connection_drive_title">Google Drive</string>
     <string name="connection_drive_disconnected">Не подключён</string>
+    <string name="connection_drive_need_signin">Нужен вход</string>
     <string name="connection_drive_text">Нужен, когда вас долго нет дома: файлы уйдут в папку «Photo Sync» на Диске, а Pi заберёт их сам.</string>
+    <string name="connection_drive_text_signin">Google попросил войти снова. Пока не войдёте, файлы не уйдут в Drive.</string>
+    <string name="connection_drive_text_connected">Файлы, которые долго не попадают на Pi, уходят в папку «Photo Sync» на Диске.</string>
     <string name="connection_drive_signin">Войти в Google</string>
-    <string name="connection_drive_soon">Скоро</string>
+    <string name="connection_drive_signin_again">Войти снова</string>
+    <string name="connection_drive_disconnect">Отключить</string>
+    <string name="connection_drive_error_title">Не удалось войти в Google</string>
+    <string name="connection_drive_error_text">Проверьте интернет и попробуйте ещё раз.</string>
+    <string name="connection_drive_error_ok">Понятно</string>
 
     <!-- Экран «Доступы» -->
     <string name="access_title">Доступы</string>

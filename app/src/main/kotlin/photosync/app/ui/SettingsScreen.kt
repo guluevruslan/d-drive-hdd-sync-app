@@ -80,8 +80,15 @@ fun SettingsScreen(
                 } else {
                     stringResource(R.string.settings_summary_pi_missing)
                 }
+                val drive = when {
+                    !settings.driveEnabled ->
+                        stringResource(R.string.settings_summary_drive_disconnected)
+                    settings.driveNeedsSignIn ->
+                        stringResource(R.string.settings_summary_drive_need_signin)
+                    else -> stringResource(R.string.settings_summary_drive_connected)
+                }
                 Text(
-                    text = pi + stringResource(R.string.settings_summary_drive_disconnected),
+                    text = pi + drive,
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

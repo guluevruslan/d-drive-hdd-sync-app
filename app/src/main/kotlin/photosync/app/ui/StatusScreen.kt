@@ -134,6 +134,29 @@ fun StatusScreen(
                     onOpen = onOpen,
                 )
 
+                if (settings?.let { it.driveEnabled && it.driveNeedsSignIn } == true) {
+                    WarningCard(
+                        onClick = { onOpen(Screen.CONNECTION) },
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            Text(
+                                text = stringResource(R.string.status_drive_warning),
+                                style = MaterialTheme.typography.bodyMedium,
+                                modifier = Modifier.weight(1f),
+                            )
+                            Icon(
+                                painter = painterResource(R.drawable.ic_chevron),
+                                contentDescription = null,
+                                tint = WarnContent,
+                            )
+                        }
+                    }
+                }
+
                 if (!batteryUnrestricted) {
                     WarningCard(
                         onClick = { onOpen(Screen.ACCESS) },

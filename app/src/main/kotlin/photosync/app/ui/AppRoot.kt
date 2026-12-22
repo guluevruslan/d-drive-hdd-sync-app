@@ -28,6 +28,7 @@ fun AppRoot(
     onOpenAppSettings: () -> Unit,
     onScan: () -> Unit,
     onOpenBatterySettings: () -> Unit,
+    onConnectDrive: () -> Unit,
 ) {
     val settings by viewModel.settings.collectAsState()
     val status by viewModel.status.collectAsState()
@@ -38,6 +39,7 @@ fun AppRoot(
     val newFolders by viewModel.newFolders.collectAsState()
     val library by viewModel.library.collectAsState()
     val refreshing by viewModel.isRefreshing.collectAsState()
+    val driveError by viewModel.driveError.collectAsState()
 
     if (access != MediaAccess.FULL) {
         SetupScreen(
@@ -156,8 +158,12 @@ fun AppRoot(
                     settings = currentSettings,
                     status = status,
                     path = path,
+                    driveError = driveError,
                     onBack = { viewModel.back() },
                     onReconnect = viewModel::reconnect,
+                    onConnectDrive = onConnectDrive,
+                    onDisconnectDrive = viewModel::disconnectDrive,
+                    onDismissDriveError = viewModel::clearDriveError,
                 )
             }
         }
