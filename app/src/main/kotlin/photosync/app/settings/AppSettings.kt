@@ -18,6 +18,8 @@ data class AppSettings(
     val requireCharging: Boolean = false,
     val piUrl: String? = null,
     val archiveId: String? = null,
+    val driveEnabled: Boolean = false,
+    val driveNeedsSignIn: Boolean = false,
 ) {
     /** Домашний Pi настроен: известны и адрес, и archive-id. */
     val isPiConfigured: Boolean

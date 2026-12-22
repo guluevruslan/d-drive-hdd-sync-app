@@ -42,7 +42,7 @@ class SyncRunner(
     private val httpClient: OkHttpClient,
     private val clock: Clock = Clock.systemDefaultZone(),
     private val io: CoroutineDispatcher = Dispatchers.IO,
-    private val cloud: CloudTarget? = null,
+    private val cloudFactory: ((OkHttpClient, () -> Boolean) -> CloudTarget)? = null,
 ) {
 
     suspend fun run(): SyncStatus {
@@ -67,11 +67,9 @@ class SyncRunner(
 
     /** Сам проход. [onReport] получает отчёт раньше, чем проверится отмена. */
     private suspend fun pass(onReport: (SyncReport) -> Unit): SyncStatus {
-        val settings = settingsStore.settings.first().toSyncSettings()
+        val appSettings = settingsStore.settings.first()
+        val settings = appSettings.toSyncSettings()
         val piConfig = settingsStore.piConfig()
-        if (settings == null || (piConfig == null && cloud == null)) {
-            return finished(RunResult.NOT_CONFIGURED)
-        }
 
         val stopped = AtomicBoolean()
         val calls = Dispatcher()
@@ -82,6 +80,14 @@ class SyncRunner(
                 chain.proceed(chain.request())
             }
             .build()
+        val cloud = if (appSettings.driveEnabled && !appSettings.driveNeedsSignIn && cloudFactory != null) {
+            cloudFactory.invoke(client, stopped::get)
+        } else {
+            null
+        }
+        if (settings == null || (piConfig == null && cloud == null)) {
+            return finished(RunResult.NOT_CONFIGURED)
+        }
 
         return coroutineScope {
             // Движок блокирующий и об отмене корутины не знает: следит отдельная корутина.

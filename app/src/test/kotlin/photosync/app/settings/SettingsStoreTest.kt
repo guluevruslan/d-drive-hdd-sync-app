@@ -90,11 +90,27 @@ class SettingsStoreTest {
         assertEquals(1, s.driveAfterDays)
         assertEquals(setOf(CAMERA_FOLDER), s.folders)
         assertFalse(s.requireCharging)
+        assertFalse(s.driveEnabled)
+        assertFalse(s.driveNeedsSignIn)
         assertNull(s.startFromMillis)
         assertFalse(s.isPiConfigured)
         assertNull(s.toSyncSettings())
         assertNull(s.knownFolders)
         assertNull(store.piConfig())
+    }
+
+    @Test
+    fun driveFlagsStoredAndReadBack() = runBlocking {
+        store.update { it.copy(driveEnabled = true, driveNeedsSignIn = true) }
+
+        val s = store.settings.first()
+        assertTrue(s.driveEnabled)
+        assertTrue(s.driveNeedsSignIn)
+
+        store.update { it.copy(driveEnabled = false, driveNeedsSignIn = false) }
+        val reset = store.settings.first()
+        assertFalse(reset.driveEnabled)
+        assertFalse(reset.driveNeedsSignIn)
     }
 
     @Test

@@ -26,6 +26,7 @@ import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.OkHttpClient
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -35,6 +36,7 @@ import org.robolectric.annotation.Config
 import photosync.app.media.CAMERA_FOLDER
 import photosync.app.settings.SettingsStore
 import photosync.app.settings.TokenCipher
+import photosync.core.CloudStoppedException
 import photosync.core.CloudTarget
 import photosync.core.MediaItem
 import photosync.core.MediaSource
@@ -190,17 +192,100 @@ class SyncRunnerTest {
         }
     }
 
-    private suspend fun driveOnly() {
+    @Test
+    fun driveDisabledDoesNotCreateCloud() = runBlocking<Unit> {
         settingsStore.update { it.copy(target = SyncSettings.Target.DRIVE_ONLY, startFromMillis = 0) }
+        var factoryCalls = 0
+
+        val status = runner(source(2), cloudFactory = { _, _ ->
+            factoryCalls++
+            FakeCloud()
+        }).run()
+
+        assertEquals(RunResult.NOT_CONFIGURED, status.result)
+        assertEquals(0, factoryCalls)
     }
 
-    private fun runner(source: MediaSource, cloud: CloudTarget? = null) = SyncRunner(
+    @Test
+    fun driveEnabledUsesPassClientAndUploadsToCloud() = runBlocking<Unit> {
+        driveOnly()
+        val cloud = FakeCloud()
+        var receivedClient: OkHttpClient? = null
+        var receivedStopped: (() -> Boolean)? = null
+
+        val status = runner(source(2), cloudFactory = { client, isStopped ->
+            receivedClient = client
+            receivedStopped = isStopped
+            cloud
+        }).run()
+
+        assertEquals(RunResult.OK, status.result)
+        assertNotNull("облако создано с клиентом прохода", receivedClient)
+        assertEquals(false, receivedStopped?.invoke())
+        assertEquals(2, status.sentToDrive)
+        assertEquals(listOf("1.jpg", "2.jpg"), cloud.uploaded.toList().sorted())
+    }
+
+    @Test
+    fun driveNeedsSignInDoesNotCreateCloud() = runBlocking<Unit> {
+        settingsStore.update {
+            it.copy(
+                target = SyncSettings.Target.DRIVE_ONLY,
+                startFromMillis = 0,
+                driveEnabled = true,
+                driveNeedsSignIn = true,
+            )
+        }
+        var factoryCalls = 0
+
+        val status = runner(source(2), cloudFactory = { _, _ ->
+            factoryCalls++
+            FakeCloud()
+        }).run()
+
+        assertEquals(RunResult.NOT_CONFIGURED, status.result)
+        assertEquals(0, factoryCalls)
+    }
+
+    @Test
+    fun cloudStopEndsPassWithCloudReason() = runBlocking<Unit> {
+        driveOnly()
+        val cloud = object : CloudTarget {
+            override fun exists(sha256: String): Boolean =
+                throw CloudStoppedException("Drive: нужен вход в Google")
+
+            override fun upload(sha256: String, item: MediaItem, open: () -> InputStream) =
+                throw CloudStoppedException("Drive: нужен вход в Google")
+        }
+
+        val status = runner(source(2), cloud).run()
+
+        assertEquals(StopReason.CLOUD, status.stop)
+        assertEquals(2, status.waiting)
+    }
+
+    private suspend fun driveOnly() {
+        settingsStore.update {
+            it.copy(
+                target = SyncSettings.Target.DRIVE_ONLY,
+                startFromMillis = 0,
+                driveEnabled = true,
+            )
+        }
+    }
+
+    private fun runner(
+        source: MediaSource,
+        cloud: CloudTarget? = null,
+        cloudFactory: ((OkHttpClient, () -> Boolean) -> CloudTarget)? =
+            cloud?.let { target -> { _, _ -> target } },
+    ) = SyncRunner(
         settingsStore = settingsStore,
         statusStore = statusStore,
         store = { syncStore },
         source = source,
         httpClient = OkHttpClient(),
-        cloud = cloud,
+        cloudFactory = cloudFactory,
     )
 
     private fun source(count: Int) = FakeSource { (1L..count).map(::item) }
