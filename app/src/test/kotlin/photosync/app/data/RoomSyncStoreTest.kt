@@ -172,7 +172,7 @@ class RoomSyncStoreTest {
                     piUploaded = true,
                     driveUploaded = false,
                 ),
-                all[0],
+                all[0].toRecord(),
             )
             assertFalse(all[0].excluded)
             assertFalse(all[0].forced)
