@@ -81,16 +81,17 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
         } catch (_: Exception) {
             "?"
         }
+        val ctx = applicationContext
         return listOf(
-            "idle=${read { getSystemService(PowerManager::class.java)?.isDeviceIdleMode }}",
-            "powerSave=${read { getSystemService(PowerManager::class.java)?.isPowerSaveMode }}",
+            "idle=${read { ctx.getSystemService(PowerManager::class.java)?.isDeviceIdleMode }}",
+            "powerSave=${read { ctx.getSystemService(PowerManager::class.java)?.isPowerSaveMode }}",
             "ignoreBatteryOpt=${read {
-                getSystemService(PowerManager::class.java)?.isIgnoringBatteryOptimizations(packageName)
+                ctx.getSystemService(PowerManager::class.java)?.isIgnoringBatteryOptimizations(ctx.packageName)
             }}",
-            "charging=${read { getSystemService(BatteryManager::class.java)?.isCharging }}",
-            "standbyBucket=${read { getSystemService(UsageStatsManager::class.java)?.appStandbyBucket }}",
+            "charging=${read { ctx.getSystemService(BatteryManager::class.java)?.isCharging }}",
+            "standbyBucket=${read { ctx.getSystemService(UsageStatsManager::class.java)?.appStandbyBucket }}",
             "unmetered=${read {
-                val cm = getSystemService(ConnectivityManager::class.java)
+                val cm = ctx.getSystemService(ConnectivityManager::class.java)
                 if (cm == null) {
                     false
                 } else {
