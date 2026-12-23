@@ -19,6 +19,7 @@ class SyncEngine(
     private val cloud: CloudTarget?,
     private val clock: Clock,
     private val isStopped: () -> Boolean,
+    private val log: (String) -> Unit = {},
 ) {
 
     private enum class Route { NONE, PI, DRIVE }
@@ -27,8 +28,11 @@ class SyncEngine(
         data object Sent : Outcome
         data object AlreadyThere : Outcome
 
-        /** [connection] — IOException при exists/upload: важен для счётчика обрывов. */
-        data class Failed(val connection: Boolean) : Outcome
+        /**
+         * [connection] — IOException при exists/upload: важен для счётчика обрывов.
+         * [error] — simpleName исключения, если оно было.
+         */
+        data class Failed(val connection: Boolean, val error: String? = null) : Outcome
         data class Stopped(val reason: StopReason) : Outcome
     }
 
@@ -107,6 +111,7 @@ class SyncEngine(
 
         val ping = if (settings.target == SyncSettings.Target.DRIVE_ONLY) null else pi?.ping()
         val route = route(settings, ping)
+        log("ping=${ping?.name ?: "нет"}, маршрут=$route")
 
         val waiting = SyncPlanner.waiting(items, records.values.toList(), settings)
         val toSend = when (route) {
@@ -116,6 +121,7 @@ class SyncEngine(
                 if (settings.target == SyncSettings.Target.DRIVE_ONLY) waiting
                 else waiting.filter { SyncPlanner.isDueForDrive(it.second, settings.driveAfterDays, now, clock.zone) }
         }
+        log("ждут=${waiting.size}, к отправке=${toSend.size}")
 
         var sentToPi = 0
         var sentToDrive = 0
@@ -129,7 +135,9 @@ class SyncEngine(
                 stop = StopReason.CANCELLED
                 break
             }
-            when (val outcome = processFile(route, item, startRecord, records, uploadedByHash)) {
+            val outcome = processFile(route, item, startRecord, records, uploadedByHash)
+            log("#${item.id} ${item.size} Б → $route: ${outcomeText(outcome)}")
+            when (outcome) {
                 Outcome.Sent -> {
                     if (route == Route.PI) sentToPi++ else sentToDrive++
                     consecutiveIo = 0
@@ -159,7 +167,20 @@ class SyncEngine(
         }
 
         val waitingLeft = SyncPlanner.waiting(items, records.values.toList(), settings).size
+        log(
+            "итог: Pi=$sentToPi, Drive=$sentToDrive, уже было=$alreadyThere, " +
+                "ошибок=$failed, ждут=$waitingLeft" + (stop?.let { ", стоп=$it" } ?: ""),
+        )
         return SyncReport(sentToPi, sentToDrive, alreadyThere, failed, waitingLeft, ping, stop)
+    }
+
+    /** Текст итога файла для журнала: без имени файла — только mediaId и размер. */
+    private fun outcomeText(outcome: Outcome): String = when (outcome) {
+        Outcome.Sent -> "Sent"
+        Outcome.AlreadyThere -> "AlreadyThere"
+        is Outcome.Failed -> "Failed(conn=${outcome.connection}" +
+            (outcome.error?.let { ", $it" } ?: "") + ")"
+        is Outcome.Stopped -> "Stopped(${outcome.reason})"
     }
 
     /**
@@ -276,16 +297,16 @@ class SyncEngine(
                     e.reason == PiException.Reason.NO_SPACE ->
                         return Outcome.Stopped(StopReason.NO_SPACE)
 
-                    else -> return Outcome.Failed(connection = false)
+                    else -> return Outcome.Failed(connection = false, error = e.javaClass.simpleName)
                 }
-            } catch (_: IOException) {
+            } catch (e: IOException) {
                 if (isStopped()) return Outcome.Stopped(StopReason.CANCELLED)
-                if (fileError) return Outcome.Failed(connection = false)
-                return Outcome.Failed(connection = true)
-            } catch (_: CloudStoppedException) {
+                if (fileError) return Outcome.Failed(connection = false, error = e.javaClass.simpleName)
+                return Outcome.Failed(connection = true, error = e.javaClass.simpleName)
+            } catch (e: CloudStoppedException) {
                 return Outcome.Stopped(StopReason.CLOUD)
-            } catch (_: SecurityException) {
-                return Outcome.Failed(connection = false)
+            } catch (e: SecurityException) {
+                return Outcome.Failed(connection = false, error = e.javaClass.simpleName)
             }
         }
     }

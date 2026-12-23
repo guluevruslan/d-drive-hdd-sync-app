@@ -2,10 +2,12 @@ package photosync.app
 
 import android.content.Context
 import androidx.work.WorkManager
+import java.io.File
 import kotlinx.coroutines.runBlocking
 import okhttp3.OkHttpClient
 import photosync.app.data.RoomSyncStore
 import photosync.app.data.SyncDatabase
+import photosync.app.log.AppLog
 import photosync.app.media.MediaStoreSource
 import photosync.app.media.MediaStoreThumbnails
 import photosync.app.settings.KeystoreTokenCipher
@@ -29,8 +31,9 @@ class AppContainer(context: Context) {
     val mediaSource by lazy { MediaStoreSource(this.context) }
     val thumbnails by lazy { MediaStoreThumbnails(this.context) }
     val httpClient by lazy { OkHttpClient() }
+    val log by lazy { AppLog(File(this.context.filesDir, "logs")) }
 
-    val scheduler by lazy { SyncScheduler(WorkManager.getInstance(this.context)) }
+    val scheduler by lazy { SyncScheduler(WorkManager.getInstance(this.context), log = log::log) }
 
     val syncRunner by lazy {
         SyncRunner(
@@ -42,6 +45,7 @@ class AppContainer(context: Context) {
             cloudFactory = { client, isStopped ->
                 DriveClient(DriveApi(GoogleDriveAuth(this.context) { markDriveSignIn() }, client), isStopped)
             },
+            log = log::log,
         )
     }
 

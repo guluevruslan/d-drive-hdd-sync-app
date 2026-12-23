@@ -9,7 +9,10 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
+import java.time.Instant
+import java.time.ZoneId
 import java.time.ZonedDateTime
+import java.time.format.DateTimeFormatter
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
@@ -17,9 +20,11 @@ import kotlinx.coroutines.flow.combine
 /**
  * Планирование фоновых проходов: раз в сутки ночью и по кнопке «отправить сейчас».
  * [now] подменяется в тестах, чтобы задержка до ночи была детерминированной.
+ * [log] получает строки журнала отладки: (тег, сообщение).
  */
 class SyncScheduler(
     private val workManager: WorkManager,
+    private val log: (String, String) -> Unit = { _, _ -> },
     private val now: () -> ZonedDateTime = ZonedDateTime::now,
 ) {
 
@@ -40,6 +45,7 @@ class SyncScheduler(
             .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 10, TimeUnit.MINUTES)
             .addTag(NIGHTLY_TAG)
             .build()
+        log("Scheduler", "ночной проход на ${formatTime(next, current.zone)}, зарядка=$requireCharging")
         workManager.enqueueUniquePeriodicWork(NIGHTLY_WORK, ExistingPeriodicWorkPolicy.UPDATE, request)
     }
 
@@ -52,6 +58,7 @@ class SyncScheduler(
                     .build(),
             )
             .build()
+        log("Scheduler", "ручной проход")
         workManager.enqueueUniqueWork(SYNC_NOW_WORK, ExistingWorkPolicy.KEEP, request)
     }
 
@@ -67,5 +74,11 @@ class SyncScheduler(
 
         /** Метка ночной задачи: воркер по ней перепланирует следующий запуск на 2:00. */
         const val NIGHTLY_TAG = "nightly"
+
+        private val TIME_FORMAT: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")
+
+        /** Время в миллисекундах в читаемую строку по часовому поясу [zone]. */
+        fun formatTime(millis: Long, zone: ZoneId): String =
+            TIME_FORMAT.format(Instant.ofEpochMilli(millis).atZone(zone))
     }
 }

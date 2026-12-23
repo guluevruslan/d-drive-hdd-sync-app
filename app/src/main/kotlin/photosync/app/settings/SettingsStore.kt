@@ -35,6 +35,7 @@ private val KEY_ARCHIVE_ID = stringPreferencesKey("archiveId")
 private val KEY_TOKEN = stringPreferencesKey("token")
 private val KEY_DRIVE_ENABLED = booleanPreferencesKey("driveEnabled")
 private val KEY_DRIVE_NEEDS_SIGN_IN = booleanPreferencesKey("driveNeedsSignIn")
+private val KEY_DEBUG_LOG = booleanPreferencesKey("debugLog")
 
 /**
  * Хранение настроек в DataStore. Обычные поля лежат открыто, токен Pi — только
@@ -70,6 +71,7 @@ class SettingsStore(
             prefs[KEY_REQUIRE_CHARGING] = next.requireCharging
             prefs[KEY_DRIVE_ENABLED] = next.driveEnabled
             prefs[KEY_DRIVE_NEEDS_SIGN_IN] = next.driveNeedsSignIn
+            prefs[KEY_DEBUG_LOG] = next.debugLog
             // piUrl, archiveId и токен не записываются — остаются как есть.
         }
     }
@@ -125,4 +127,5 @@ private fun Preferences.toAppSettings(): AppSettings = AppSettings(
     archiveId = this[KEY_ARCHIVE_ID],
     driveEnabled = this[KEY_DRIVE_ENABLED] ?: false,
     driveNeedsSignIn = this[KEY_DRIVE_NEEDS_SIGN_IN] ?: false,
+    debugLog = this[KEY_DEBUG_LOG] ?: false,
 )

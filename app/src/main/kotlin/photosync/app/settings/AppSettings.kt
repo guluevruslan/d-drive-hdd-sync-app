@@ -20,6 +20,7 @@ data class AppSettings(
     val archiveId: String? = null,
     val driveEnabled: Boolean = false,
     val driveNeedsSignIn: Boolean = false,
+    val debugLog: Boolean = false,
 ) {
     /** Домашний Pi настроен: известны и адрес, и archive-id. */
     val isPiConfigured: Boolean

@@ -3,6 +3,11 @@ package photosync.app.sync
 import android.app.Notification
 import android.content.Context
 import android.content.pm.ServiceInfo
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
+import android.os.BatteryManager
+import android.os.PowerManager
+import android.app.usage.UsageStatsManager
 import androidx.work.CoroutineWorker
 import androidx.work.ForegroundInfo
 import androidx.work.WorkerParameters
@@ -21,9 +26,20 @@ import photosync.core.StopReason
 class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
 
     override suspend fun doWork(): Result {
-        // Один проход на процесс: второй воркер завершается сразу.
-        if (!mutex.tryLock()) return Result.success()
+        val container = (applicationContext as PhotoSyncApp).container
+        val log = container.log
+        val kind = if (SyncScheduler.NIGHTLY_TAG in tags) "nightly" else "manual"
+        var locked = false
         try {
+            log.enabled = container.settingsStore.settings.first().debugLog
+            log.log("Worker", "старт ($kind), попытка ${runAttemptCount + 1}")
+            log.log("Worker", "устройство: ${deviceState()}")
+            // Один проход на процесс: второй воркер завершается сразу.
+            if (!mutex.tryLock()) {
+                log.log("Worker", "уже идёт другой проход, пропуск")
+                return Result.success()
+            }
+            locked = true
             try {
                 setForeground(getForegroundInfo())
             } catch (e: CancellationException) {
@@ -31,11 +47,17 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
             } catch (e: IllegalStateException) {
                 // Android может запретить foreground из фона — работаем без уведомления.
             }
-            val container = (applicationContext as PhotoSyncApp).container
             val status = container.syncRunner.run()
-            if (status.stop == StopReason.CONNECTION && runAttemptCount < 3) {
-                return Result.retry()
+            if (isStopped) {
+                log.log("Worker", "остановлен системой, stopReason=$stopReason")
             }
+            val retry = status.stop == StopReason.CONNECTION && runAttemptCount < 3
+            log.log(
+                "Worker",
+                "итог stop=${status.stop?.name ?: "нет"}, " +
+                    "result=${if (retry) "RETRY" else "SUCCESS"}, retry=$retry",
+            )
+            if (retry) return Result.retry()
             // Ночная периодическая задача: после прохода снова встаём на 2:00,
             // а не через 24 часа от фактического запуска. При retry не переносим.
             if (SyncScheduler.NIGHTLY_TAG in tags) {
@@ -44,9 +66,39 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
                 )
             }
             return Result.success()
+        } catch (e: CancellationException) {
+            log.log("Worker", "остановлен системой, stopReason=$stopReason")
+            throw e
         } finally {
-            mutex.unlock()
+            if (locked) mutex.unlock()
         }
+    }
+
+    /** Состояние устройства одной строкой; каждое значение — в своём try, ошибка → «?». */
+    private fun deviceState(): String {
+        fun read(block: () -> Any?): String = try {
+            block()?.toString() ?: "?"
+        } catch (_: Exception) {
+            "?"
+        }
+        return listOf(
+            "idle=${read { getSystemService(PowerManager::class.java)?.isDeviceIdleMode }}",
+            "powerSave=${read { getSystemService(PowerManager::class.java)?.isPowerSaveMode }}",
+            "ignoreBatteryOpt=${read {
+                getSystemService(PowerManager::class.java)?.isIgnoringBatteryOptimizations(packageName)
+            }}",
+            "charging=${read { getSystemService(BatteryManager::class.java)?.isCharging }}",
+            "standbyBucket=${read { getSystemService(UsageStatsManager::class.java)?.appStandbyBucket }}",
+            "unmetered=${read {
+                val cm = getSystemService(ConnectivityManager::class.java)
+                if (cm == null) {
+                    false
+                } else {
+                    cm.getNetworkCapabilities(cm.activeNetwork)
+                        ?.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED) ?: false
+                }
+            }}",
+        ).joinToString(", ")
     }
 
     override suspend fun getForegroundInfo(): ForegroundInfo = ForegroundInfo(

@@ -32,8 +32,11 @@ class SyncEngineTest {
     private val cloud = FakeCloud()
     private var stopped = false
 
-    private fun engine(pi: ArchiveTarget? = this.pi, cloud: CloudTarget? = this.cloud) =
-        SyncEngine(source, store, pi, cloud, clock) { stopped }
+    private fun engine(
+        pi: ArchiveTarget? = this.pi,
+        cloud: CloudTarget? = this.cloud,
+        log: (String) -> Unit = {},
+    ) = SyncEngine(source, store, pi, cloud, clock, isStopped = { stopped }, log = log)
 
     private fun run(target: SyncSettings.Target = settings.target, pi: ArchiveTarget? = this.pi): SyncReport =
         engine(pi = pi).run(settings.copy(target = target))
@@ -710,6 +713,26 @@ class SyncEngineTest {
         assertEquals(1, report.sentToPi)
         assertTrue(store.records.single().forced, "пометка сохраняется")
         assertEquals(now, store.records.single().uploadedAtMillis)
+    }
+
+    // --- журнал ---
+
+    @Test
+    fun `engine logs route and file outcomes without file name`() {
+        seed(
+            listOf(item(id = 1, name = "secret-name.jpg")),
+            listOf(record(mediaId = 1, sha256 = "abc")),
+        )
+        pi.pingResult = PingResult.HOME
+        val lines = mutableListOf<String>()
+
+        val report = engine(log = { lines += it }).run(settings)
+
+        assertEquals(1, report.sentToPi)
+        assertTrue(lines.any { it == "ping=HOME, маршрут=PI" }, "строка маршрута: $lines")
+        assertTrue(lines.any { it.startsWith("#1 ") && it.endsWith("→ PI: Sent") }, "строка файла: $lines")
+        assertTrue(lines.any { it.startsWith("итог:") }, "итог: $lines")
+        assertTrue(lines.none { it.contains("secret-name.jpg") }, "имя файла не попадает в журнал")
     }
 
     // --- фейки ---

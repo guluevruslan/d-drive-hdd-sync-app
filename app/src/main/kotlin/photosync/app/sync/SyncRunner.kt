@@ -43,6 +43,7 @@ class SyncRunner(
     private val clock: Clock = Clock.systemDefaultZone(),
     private val io: CoroutineDispatcher = Dispatchers.IO,
     private val cloudFactory: ((OkHttpClient, () -> Boolean) -> CloudTarget)? = null,
+    private val log: (String, String) -> Unit = { _, _ -> },
 ) {
 
     suspend fun run(): SyncStatus {
@@ -50,7 +51,11 @@ class SyncRunner(
         val status = try {
             pass { report = it }
         } catch (e: CancellationException) {
-            report?.let { save(cancelledStatus(it)) }
+            report?.let {
+                val status = cancelledStatus(it)
+                save(status)
+                logSummary(status)
+            }
             throw e
         } catch (e: SecurityException) {
             finished(RunResult.NO_MEDIA_ACCESS)
@@ -62,7 +67,19 @@ class SyncRunner(
             finished(RunResult.FAILED)
         }
         save(status)
+        logSummary(status)
         return status
+    }
+
+    /** Итог прохода одной строкой журнала отладки. */
+    private fun logSummary(status: SyncStatus) {
+        log(
+            "Runner",
+            "итог result=${status.result}, sentToPi=${status.sentToPi}, " +
+                "sentToDrive=${status.sentToDrive}, alreadyThere=${status.alreadyThere}, " +
+                "failed=${status.failed}, waiting=${status.waiting}, " +
+                "ping=${status.ping}, stop=${status.stop}",
+        )
     }
 
     /** Сам проход. [onReport] получает отчёт раньше, чем проверится отмена. */
@@ -70,6 +87,17 @@ class SyncRunner(
         val appSettings = settingsStore.settings.first()
         val settings = appSettings.toSyncSettings()
         val piConfig = settingsStore.piConfig()
+        val driveState = when {
+            !appSettings.driveEnabled -> "выключен"
+            appSettings.driveNeedsSignIn -> "нужен вход"
+            else -> "включён"
+        }
+        log(
+            "Runner",
+            "цель=${appSettings.target}, Drive через ${appSettings.driveAfterDays} дн., " +
+                "папок=${appSettings.folders.size}, Pi настроен=${appSettings.isPiConfigured}, " +
+                "Drive=$driveState, зарядка=${appSettings.requireCharging}",
+        )
 
         val stopped = AtomicBoolean()
         val calls = Dispatcher()
@@ -86,6 +114,7 @@ class SyncRunner(
             null
         }
         if (settings == null || (piConfig == null && cloud == null)) {
+            log("Runner", "не настроен")
             return finished(RunResult.NOT_CONFIGURED)
         }
 
@@ -108,6 +137,7 @@ class SyncRunner(
                         cloud = cloud,
                         clock = clock,
                         isStopped = stopped::get,
+                        log = { m -> log("Engine", m) },
                     )
                     engine.run(settings).also(onReport).toStatus(clock.millis())
                 }

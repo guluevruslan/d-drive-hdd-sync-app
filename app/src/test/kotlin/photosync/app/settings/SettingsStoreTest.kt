@@ -114,6 +114,17 @@ class SettingsStoreTest {
     }
 
     @Test
+    fun debugLogStoredAndReadBack() = runBlocking {
+        assertFalse(store.settings.first().debugLog)
+
+        store.update { it.copy(debugLog = true) }
+        assertTrue(store.settings.first().debugLog)
+
+        store.update { it.copy(debugLog = false) }
+        assertFalse(store.settings.first().debugLog)
+    }
+
+    @Test
     fun knownFoldersStoredAndReadBack() = runBlocking {
         store.update { it.copy(knownFolders = setOf("DCIM/Camera/", "DCIM/Other/")) }
 
