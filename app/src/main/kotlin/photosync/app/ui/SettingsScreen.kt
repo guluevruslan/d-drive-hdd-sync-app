@@ -37,6 +37,7 @@ import photosync.core.SyncSettings
 fun SettingsScreen(
     settings: AppSettings,
     problems: Int,
+    logSize: Long,
     path: List<Crumb>,
     onBack: () -> Unit,
     onOpen: (Screen) -> Unit,
@@ -119,8 +120,32 @@ fun SettingsScreen(
                     }
                 }
             }
+
+            HubCard(
+                icon = R.drawable.ic_sync,
+                title = stringResource(R.string.settings_hub_log),
+                onClick = { onOpen(Screen.LOG) },
+            ) {
+                val summary = if (settings.debugLog) {
+                    stringResource(R.string.settings_summary_log_debug, formatLogSize(logSize))
+                } else {
+                    stringResource(R.string.settings_summary_log_off)
+                }
+                Text(
+                    text = summary,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
     }
+}
+
+/** Размер журнала для сводки: байты, килобайты или мегабайты. */
+private fun formatLogSize(bytes: Long): String = when {
+    bytes < 1024 -> "$bytes Б"
+    bytes < 1024L * 1024 -> "${bytes / 1024} КБ"
+    else -> "${bytes / (1024L * 1024)} МБ"
 }
 
 /** Сводка по режиму отправки: цель, срок для Drive и зарядка. */

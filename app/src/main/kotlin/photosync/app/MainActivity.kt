@@ -64,6 +64,7 @@ class MainActivity : ComponentActivity() {
                     checkToken = { config -> checkTokenWith(PiClient(config, container.httpClient)) },
                     clock = Clock.systemDefaultZone(),
                     io = Dispatchers.IO,
+                    log = container.log,
                 )
             }
         }

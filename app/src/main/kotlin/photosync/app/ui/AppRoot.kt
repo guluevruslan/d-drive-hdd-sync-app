@@ -40,6 +40,9 @@ fun AppRoot(
     val library by viewModel.library.collectAsState()
     val refreshing by viewModel.isRefreshing.collectAsState()
     val driveError by viewModel.driveError.collectAsState()
+    val logText by viewModel.logText.collectAsState()
+    val logSize by viewModel.logSize.collectAsState()
+    val logRefreshing by viewModel.logRefreshing.collectAsState()
 
     if (access != MediaAccess.FULL) {
         SetupScreen(
@@ -122,6 +125,7 @@ fun AppRoot(
                 SettingsScreen(
                     settings = currentSettings,
                     problems = problems,
+                    logSize = logSize,
                     path = path,
                     onBack = { viewModel.back() },
                     onOpen = { viewModel.open(it) },
@@ -178,6 +182,24 @@ fun AppRoot(
             onOpenAppSettings = onOpenAppSettings,
             onOpenBatterySettings = onOpenBatterySettings,
         )
+
+        Screen.LOG -> {
+            val currentSettings = settings
+            if (currentSettings == null) {
+                Surface(modifier = Modifier.fillMaxSize()) {}
+            } else {
+                LogScreen(
+                    debugLog = currentSettings.debugLog,
+                    logText = logText,
+                    refreshing = logRefreshing,
+                    path = path,
+                    onBack = { viewModel.back() },
+                    onSetDebugLog = viewModel::setDebugLog,
+                    onRefresh = viewModel::refreshLog,
+                    onClear = viewModel::clearLog,
+                )
+            }
+        }
     }
 }
 
@@ -201,6 +223,7 @@ private fun screenTitle(screen: Screen): String = when (screen) {
     Screen.MODE -> stringResource(R.string.mode_title)
     Screen.CONNECTION -> stringResource(R.string.connection_title)
     Screen.ACCESS -> stringResource(R.string.access_title)
+    Screen.LOG -> stringResource(R.string.log_title)
     Screen.FOLDERS -> stringResource(R.string.folders_title)
     Screen.PICKER -> stringResource(R.string.picker_title)
     Screen.SETUP -> stringResource(R.string.setup_input_title)

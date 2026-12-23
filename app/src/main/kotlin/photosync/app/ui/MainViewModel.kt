@@ -25,6 +25,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import okhttp3.HttpUrl
+import photosync.app.log.AppLog
 import photosync.app.media.MediaFolder
 import photosync.app.media.foldersOf
 import photosync.app.settings.AppSettings
@@ -46,13 +47,13 @@ import photosync.core.SyncSettings
 import photosync.core.SyncStore
 
 /** Экраны приложения. */
-enum class Screen { SETUP, STATUS, PICKER, SETTINGS, MODE, CONNECTION, ACCESS, FOLDERS }
+enum class Screen { SETUP, STATUS, PICKER, SETTINGS, MODE, CONNECTION, ACCESS, LOG, FOLDERS }
 
 /** Родительский экран в иерархии навигации; null — корень. */
 val Screen.parent: Screen?
     get() = when (this) {
         Screen.PICKER, Screen.SETTINGS -> Screen.STATUS
-        Screen.MODE, Screen.CONNECTION, Screen.ACCESS -> Screen.SETTINGS
+        Screen.MODE, Screen.CONNECTION, Screen.ACCESS, Screen.LOG -> Screen.SETTINGS
         Screen.FOLDERS -> Screen.MODE
         Screen.STATUS, Screen.SETUP -> null
     }
@@ -90,6 +91,7 @@ class MainViewModel(
     private val checkToken: (PiConfig) -> SetupError?,
     private val clock: Clock,
     private val io: CoroutineDispatcher,
+    private val log: AppLog? = null,
 ) : ViewModel() {
 
     /** null — настройки ещё читаются. */
@@ -120,6 +122,15 @@ class MainViewModel(
 
     private val _driveError = MutableStateFlow(false)
     val driveError: StateFlow<Boolean> = _driveError.asStateFlow()
+
+    private val _logText = MutableStateFlow("")
+    val logText: StateFlow<String> = _logText.asStateFlow()
+
+    private val _logSize = MutableStateFlow(0L)
+    val logSize: StateFlow<Long> = _logSize.asStateFlow()
+
+    private val _logRefreshing = MutableStateFlow(false)
+    val logRefreshing: StateFlow<Boolean> = _logRefreshing.asStateFlow()
 
     private val markMutex = Mutex()
 
@@ -224,6 +235,9 @@ class MainViewModel(
         if (target == Screen.PICKER || target == Screen.STATUS) {
             refreshLibrary()
         }
+        if (target == Screen.LOG) {
+            refreshLog()
+        }
     }
 
     /** Переход по хлебной крошке. */
@@ -297,6 +311,59 @@ class MainViewModel(
     /** Закрыть диалог ошибки входа. */
     fun clearDriveError() {
         _driveError.value = false
+    }
+
+    /** Включает или выключает журнал отладки и сохраняет настройку. */
+    fun setDebugLog(on: Boolean) {
+        val appLog = log
+        if (appLog != null) {
+            appLog.enabled = on
+            if (on) appLog.log("App", "журнал включён")
+        }
+        updateSettings { it.copy(debugLog = on) }
+        refreshLog()
+    }
+
+    /** Перечитывает журнал на [io]: последние [MAX_LOG_CHARS] символов и размер файлов. */
+    fun refreshLog() {
+        val appLog = log
+        if (appLog == null) {
+            _logText.value = ""
+            _logSize.value = 0L
+            return
+        }
+        viewModelScope.launch {
+            _logRefreshing.value = true
+            try {
+                val (text, size) = withContext(io) {
+                    val full = appLog.read()
+                    val tail = if (full.length > MAX_LOG_CHARS) {
+                        full.takeLast(MAX_LOG_CHARS)
+                    } else {
+                        full
+                    }
+                    tail to appLog.sizeBytes()
+                }
+                _logText.value = text
+                _logSize.value = size
+            } finally {
+                _logRefreshing.value = false
+            }
+        }
+    }
+
+    /** Очищает журнал и обновляет его состояние. */
+    fun clearLog() {
+        val appLog = log
+        if (appLog == null) {
+            _logText.value = ""
+            _logSize.value = 0L
+            return
+        }
+        viewModelScope.launch {
+            withContext(io) { appLog.clear() }
+            refreshLog()
+        }
     }
 
     /**
@@ -411,5 +478,10 @@ class MainViewModel(
         viewModelScope.launch {
             settingsStore.update(transform)
         }
+    }
+
+    private companion object {
+        /** Сколько последних символов журнала показывать на экране. */
+        const val MAX_LOG_CHARS = 200_000
     }
 }

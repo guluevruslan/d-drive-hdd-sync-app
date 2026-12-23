@@ -36,7 +36,10 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import photosync.app.log.AppLog
 import photosync.app.media.CAMERA_FOLDER
 import photosync.app.media.MediaFolder
 import photosync.app.settings.SettingsStore
@@ -58,6 +61,9 @@ import photosync.core.SyncStore
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class MainViewModelTest {
+    @get:Rule
+    val tempFolder = TemporaryFolder()
+
     private companion object {
         const val ADDRESS = "http://192.168.1.10:8080"
         const val OLD_ADDRESS = "http://192.168.1.11:8080"
@@ -156,7 +162,10 @@ class MainViewModelTest {
     private fun createDataStore(file: File): DataStore<Preferences> =
         PreferenceDataStoreFactory.create(scope = dataStoreScope) { file }
 
-    private fun TestScope.viewModel(io: CoroutineDispatcher = StandardTestDispatcher(testScheduler)) =
+    private fun TestScope.viewModel(
+        io: CoroutineDispatcher = StandardTestDispatcher(testScheduler),
+        log: AppLog? = null,
+    ) =
         MainViewModel(
             settingsStore = settingsStore,
             statusStore = statusStore,
@@ -169,6 +178,7 @@ class MainViewModelTest {
             checkToken = { config -> checkTokenFn(config) },
             clock = clock,
             io = io,
+            log = log,
         ).also { vms += it }
 
     private fun piConfig(address: String = ADDRESS, token: String = TOKEN, archiveId: String = ARCHIVE_ID) =
@@ -360,6 +370,7 @@ class MainViewModelTest {
         assertEquals(Screen.SETTINGS, Screen.MODE.parent)
         assertEquals(Screen.SETTINGS, Screen.CONNECTION.parent)
         assertEquals(Screen.SETTINGS, Screen.ACCESS.parent)
+        assertEquals(Screen.SETTINGS, Screen.LOG.parent)
         assertEquals(Screen.MODE, Screen.FOLDERS.parent)
 
         assertEquals(emptyList<Screen>(), Screen.STATUS.path())
@@ -369,6 +380,7 @@ class MainViewModelTest {
         assertEquals(listOf(Screen.STATUS, Screen.SETTINGS), Screen.MODE.path())
         assertEquals(listOf(Screen.STATUS, Screen.SETTINGS), Screen.CONNECTION.path())
         assertEquals(listOf(Screen.STATUS, Screen.SETTINGS), Screen.ACCESS.path())
+        assertEquals(listOf(Screen.STATUS, Screen.SETTINGS), Screen.LOG.path())
         assertEquals(listOf(Screen.STATUS, Screen.SETTINGS, Screen.MODE), Screen.FOLDERS.path())
     }
 
@@ -544,6 +556,49 @@ class MainViewModelTest {
 
         vm.clearDriveError()
         assertFalse(vm.driveError.value)
+    }
+
+    // --- Журнал ---
+
+    @Test
+    fun `set debug log changes setting and log enabled flag`() = vmTest {
+        val appLog = AppLog(tempFolder.newFolder("logs"))
+        val vm = viewModel(log = appLog)
+        advanceUntilIdle()
+
+        vm.setDebugLog(true)
+        advanceUntilIdle()
+        assertTrue(settingsStore.settings.first().debugLog)
+        assertTrue(appLog.enabled)
+        assertTrue(appLog.read().contains("журнал включён"))
+
+        vm.setDebugLog(false)
+        advanceUntilIdle()
+        assertFalse(settingsStore.settings.first().debugLog)
+        assertFalse(appLog.enabled)
+    }
+
+    @Test
+    fun `clear log empties files and updates flows`() = vmTest {
+        val appLog = AppLog(tempFolder.newFolder("logs"), clock)
+        appLog.enabled = true
+        appLog.log("Sync", "первая строка")
+        appLog.log("Sync", "вторая строка")
+        val vm = viewModel(log = appLog)
+        advanceUntilIdle()
+
+        vm.open(Screen.LOG)
+        advanceUntilIdle()
+        assertEquals(Screen.LOG, vm.screen.value)
+        assertTrue(vm.logText.value.contains("вторая строка"))
+        assertTrue(vm.logSize.value > 0L)
+
+        vm.clearLog()
+        advanceUntilIdle()
+        assertEquals("", vm.logText.value)
+        assertEquals(0L, vm.logSize.value)
+        assertEquals("", appLog.read())
+        assertEquals(0L, appLog.sizeBytes())
     }
 
     // --- Папки ---

@@ -8,6 +8,9 @@
     <string name="settings_hub_mode">Режим отправки</string>
     <string name="settings_hub_connection">Подключение</string>
     <string name="settings_hub_access">Доступы</string>
+    <string name="settings_hub_log">Журнал</string>
+    <string name="settings_summary_log_off">Выключен</string>
+    <string name="settings_summary_log_debug">Отладка · %1$s</string>
     <string name="settings_summary_target_auto">Авто</string>
     <string name="settings_summary_target_pi">Только Pi</string>
     <string name="settings_summary_target_drive">Только Drive</string>
@@ -103,4 +106,19 @@
     <string name="access_battery_limited_text">Система может не дать приложению отправить фото ночью.</string>
     <string name="access_battery_unlock">Снять ограничение</string>
     <string name="access_battery_ok">Работа в фоне — разрешена</string>
+
+    <!-- Экран «Журнал» -->
+    <string name="log_title">Журнал</string>
+    <string name="log_off">Выключен</string>
+    <string name="log_debug">Отладка</string>
+    <string name="log_note">Журнал хранится только на телефоне. Токены, адрес Pi и имена файлов в него не пишутся.</string>
+    <string name="log_copy">Скопировать</string>
+    <string name="log_copied">Скопировано</string>
+    <string name="log_share">Поделиться</string>
+    <string name="log_clear">Очистить</string>
+    <string name="log_empty">Журнал пуст</string>
+    <string name="log_clear_title">Очистить журнал?</string>
+    <string name="log_clear_text">Все записи журнала будут удалены.</string>
+    <string name="log_clear_confirm">Очистить</string>
+    <string name="log_clear_cancel">Отмена</string>
 </resources>
