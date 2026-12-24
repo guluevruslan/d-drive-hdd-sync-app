@@ -34,6 +34,13 @@ class PhotoSyncApp : Application() {
                 if (!started) {
                     started = true
                     logProcessStart()
+                    if (settings.isPiConfigured) {
+                        try {
+                            container.scheduler.ensureNightly(settings.requireCharging)
+                        } catch (_: Exception) {
+                            container.log.log("App", "проверка расписания не удалась")
+                        }
+                    }
                 }
             }
         }

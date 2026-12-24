@@ -4,9 +4,11 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.work.Configuration
 import androidx.work.NetworkType
+import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import androidx.work.testing.WorkManagerTestInitHelper
 import java.time.ZonedDateTime
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -96,5 +98,49 @@ class SyncSchedulerTest {
         val infos = workManager.getWorkInfosForUniqueWork(SyncScheduler.SYNC_NOW_WORK).get()
         assertEquals(1, infos.size)
         assertEquals(NetworkType.UNMETERED, infos.single().constraints.requiredNetworkType)
+    }
+
+    @Test
+    fun scheduleRescheduleEnqueuesSingleWork() {
+        scheduler.scheduleReschedule()
+
+        val infos = workManager.getWorkInfosForUniqueWork(SyncScheduler.RESCHEDULE_WORK).get()
+        assertEquals(1, infos.size)
+        assertEquals(WorkInfo.State.ENQUEUED, infos.single().state)
+    }
+
+    @Test
+    fun scheduleRescheduleTwiceKeepsSingleUnfinished() {
+        scheduler.scheduleReschedule()
+        scheduler.scheduleReschedule()
+
+        val active = workManager.getWorkInfosForUniqueWork(SyncScheduler.RESCHEDULE_WORK).get()
+            .filter { it.state != WorkInfo.State.CANCELLED }
+        assertEquals(1, active.size)
+        assertEquals(WorkInfo.State.ENQUEUED, active.single().state)
+    }
+
+    @Test
+    fun ensureNightlyWithoutWorkSchedulesNextNight() {
+        runBlocking { scheduler.ensureNightly(requireCharging = true) }
+
+        val info = workManager.getWorkInfosForUniqueWork(SyncScheduler.NIGHTLY_WORK).get().single()
+        val expected =
+            ZonedDateTime.parse("2026-01-11T02:00:00+01:00[Europe/Berlin]").toInstant().toEpochMilli()
+        assertEquals(expected, info.nextScheduleTimeMillis)
+        assertEquals(WorkInfo.State.ENQUEUED, info.state)
+    }
+
+    @Test
+    fun ensureNightlyKeepsWorkAlreadyOnNight() {
+        scheduler.scheduleNightly(requireCharging = true)
+        val before = workManager.getWorkInfosForUniqueWork(SyncScheduler.NIGHTLY_WORK).get().single()
+
+        runBlocking { scheduler.ensureNightly(requireCharging = false) }
+
+        val after = workManager.getWorkInfosForUniqueWork(SyncScheduler.NIGHTLY_WORK).get().single()
+        assertEquals(before.id, after.id)
+        assertEquals(before.nextScheduleTimeMillis, after.nextScheduleTimeMillis)
+        assertTrue(after.constraints.requiresCharging())
     }
 }

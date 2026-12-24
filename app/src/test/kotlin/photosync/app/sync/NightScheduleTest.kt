@@ -1,8 +1,10 @@
 package photosync.app.sync
 
+import androidx.work.WorkInfo
 import java.time.Duration
 import java.time.ZonedDateTime
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -123,5 +125,64 @@ class NightScheduleTest {
         assertEquals(2, target.hour)
         assertEquals(0, target.minute)
         assertTrue(target.isAfter(now))
+    }
+
+    private val now = at("2026-01-10T15:00:00+01:00[Europe/Berlin]")
+
+    private fun millis(iso: String): Long = at(iso).toInstant().toEpochMilli()
+
+    @Test
+    fun noWorkNeedsReschedule() {
+        assertTrue(nightlyNeedsReschedule(null, Long.MAX_VALUE, now))
+    }
+
+    @Test
+    fun runningOrBlockedDoesNotNeedReschedule() {
+        val next = millis("2026-01-11T02:00:00+01:00[Europe/Berlin]")
+        assertFalse(nightlyNeedsReschedule(WorkInfo.State.RUNNING, next, now))
+        assertFalse(nightlyNeedsReschedule(WorkInfo.State.BLOCKED, next, now))
+    }
+
+    @Test
+    fun finishedWorkNeedsReschedule() {
+        val next = millis("2026-01-11T02:00:00+01:00[Europe/Berlin]")
+        assertTrue(nightlyNeedsReschedule(WorkInfo.State.SUCCEEDED, next, now))
+        assertTrue(nightlyNeedsReschedule(WorkInfo.State.FAILED, next, now))
+        assertTrue(nightlyNeedsReschedule(WorkInfo.State.CANCELLED, next, now))
+    }
+
+    @Test
+    fun enqueuedOnNextNightIsFine() {
+        val next = millis("2026-01-11T02:00:00+01:00[Europe/Berlin]")
+        assertFalse(nightlyNeedsReschedule(WorkInfo.State.ENQUEUED, next, now))
+    }
+
+    @Test
+    fun enqueuedInMorningNeedsReschedule() {
+        val next = millis("2026-01-11T06:42:00+01:00[Europe/Berlin]")
+        assertTrue(nightlyNeedsReschedule(WorkInfo.State.ENQUEUED, next, now))
+    }
+
+    @Test
+    fun enqueuedAtWindowEdges() {
+        val fourFiftyNine = millis("2026-01-11T04:59:00+01:00[Europe/Berlin]")
+        assertFalse(nightlyNeedsReschedule(WorkInfo.State.ENQUEUED, fourFiftyNine, now))
+        val five = millis("2026-01-11T05:00:00+01:00[Europe/Berlin]")
+        assertTrue(nightlyNeedsReschedule(WorkInfo.State.ENQUEUED, five, now))
+        val one = millis("2026-01-11T01:00:00+01:00[Europe/Berlin]")
+        assertFalse(nightlyNeedsReschedule(WorkInfo.State.ENQUEUED, one, now))
+        val midnight = millis("2026-01-11T00:59:00+01:00[Europe/Berlin]")
+        assertTrue(nightlyNeedsReschedule(WorkInfo.State.ENQUEUED, midnight, now))
+    }
+
+    @Test
+    fun enqueuedWithoutTimeNeedsReschedule() {
+        assertTrue(nightlyNeedsReschedule(WorkInfo.State.ENQUEUED, Long.MAX_VALUE, now))
+    }
+
+    @Test
+    fun enqueuedTooFarAheadNeedsReschedule() {
+        val next = millis("2026-01-12T02:00:00+01:00[Europe/Berlin]")
+        assertTrue(nightlyNeedsReschedule(WorkInfo.State.ENQUEUED, next, now))
     }
 }

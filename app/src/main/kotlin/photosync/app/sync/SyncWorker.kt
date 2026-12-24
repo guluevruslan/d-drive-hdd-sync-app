@@ -34,11 +34,12 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
             log.enabled = container.settingsStore.settings.first().debugLog
             log.log("Worker", "старт ($kind), попытка ${runAttemptCount + 1}")
             log.log("Worker", "устройство: ${deviceState()}")
-            // Один проход на процесс: второй воркер завершается сразу.
-            if (!mutex.tryLock()) {
-                log.log("Worker", "уже идёт другой проход, пропуск")
-                return Result.success()
+            // Один проход на процесс: второй воркер ждёт освобождения mutex, а не
+            // завершается успехом, иначе период ночной задачи засчитается впустую.
+            if (mutex.isLocked) {
+                log.log("Worker", "жду другой проход")
             }
+            mutex.lock()
             locked = true
             try {
                 setForeground(getForegroundInfo())
@@ -58,12 +59,11 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
                     "result=${if (retry) "RETRY" else "SUCCESS"}, retry=$retry",
             )
             if (retry) return Result.retry()
-            // Ночная периодическая задача: после прохода снова встаём на 2:00,
-            // а не через 24 часа от фактического запуска. При retry не переносим.
+            // Ночная периодическая задача: после прохода переносим её на 2:00 отдельной
+            // задачей, а не изнутри работающей периодической: WorkManager сбрасывает
+            // override такой задачи после её завершения. При retry не переносим.
             if (SyncScheduler.NIGHTLY_TAG in tags) {
-                container.scheduler.scheduleNightly(
-                    container.settingsStore.settings.first().requireCharging,
-                )
+                container.scheduler.scheduleReschedule()
             }
             return Result.success()
         } catch (e: CancellationException) {
